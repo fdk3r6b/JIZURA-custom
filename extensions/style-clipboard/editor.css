@@ -1,0 +1,7 @@
+#styleMenu { position:fixed; z-index:500; box-sizing:border-box; width:min(232px,calc(100vw - 16px)); max-height:calc(100vh - 16px); overflow:auto; padding:5px; background:var(--panel); color:var(--text); border:1px solid var(--line2); border-radius:9px; box-shadow:0 8px 28px #0009; }
+#styleMenu small { display:block; padding:6px 9px 8px; color:var(--muted); border-bottom:1px solid var(--line2); margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#styleMenu button { display:flex; width:100%; align-items:center; gap:10px; text-align:left; background:transparent; border:0; padding:9px; font-size:13px; }
+#styleMenu button:enabled:is(:hover,:focus-visible) { background:var(--raised); color:var(--amber); }
+#styleMenu button:disabled { opacity:.42; cursor:default; }
+#styleMenu svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; }
+#styleMenu span { margin-left:auto; color:var(--cyan); font-size:11px; }

@@ -1,0 +1,4 @@
+[
+  {"replace":"  const delay = Math.min(0.12, dur * 0.08);","code":"  const delay = 0; // Both bands use the same effect clock."},
+  {"before":"    const glow = (st.glow || 0.6) * 0.5 * (fx.texture ?? 0.6);","code":"    if (opt.sidePass) { ctx.restore(); return; }"}
+]

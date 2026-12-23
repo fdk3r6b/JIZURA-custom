@@ -1,0 +1,5 @@
+[
+  {"before":"    if (click && (click.additive || click.range)) return;","code":"    if (click && TL.boxSelect) { TL.boxSelect.start(click, e); return; }"},
+  {"before":"      if (Math.hypot(e.clientX - click.x, e.clientY - click.y) < 3) return;","code":"      if (TL.boxSelect?.move(e)) return;"},
+  {"before":"    const hit = click;","code":"    if (TL.boxSelect?.finish(e)) click = null;"}
+]

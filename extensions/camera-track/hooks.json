@@ -1,0 +1,18 @@
+[
+  {
+    "before": "  const tl = $('timeline');",
+    "code": "  $('timeline').dataset.cameraTrackHook = 'v1';"
+  },
+  {
+    "replace": "  const zones = project.centerFree ? J.sideZones(W, H, project.centerDir) : null;",
+    "code": "  const __ctSpaceMode = project.extensions?.cameraTrack?.spaceMode;\n  const __ctOneSided = ['left','right','top','bottom'].includes(__ctSpaceMode);\n  const __ctSavedSpaceFraction = project.extensions?.cameraTrack?.spaceFraction;\n  const __ctHasSpaceFraction = __ctSavedSpaceFraction != null && Number.isFinite(+__ctSavedSpaceFraction);\n  const __ctZones = project.centerFree ? (__ctOneSided ? (() => { const vertical = __ctSpaceMode === 'top' || __ctSpaceMode === 'bottom', fraction = __ctHasSpaceFraction ? J.clamp(+__ctSavedSpaceFraction, 0.1, 0.7) : 0.34, blank = Math.round((vertical ? H : W) * fraction); if (vertical) { const blankTop = __ctSpaceMode === 'top'; return [{ x: 0, y: blankTop ? blank : 0, w: W, h: H - blank, side: blankTop ? 'bottom' : 'top' }]; } const blankLeft = __ctSpaceMode === 'left'; return [{ x: blankLeft ? blank : 0, y: 0, w: W - blank, h: H, side: blankLeft ? 'right' : 'left' }]; })() : (__ctSpaceMode === 'center' && __ctHasSpaceFraction ? (() => { const vertical = H > W * 1.1 && project.centerDir !== 'lr', fraction = J.clamp(+__ctSavedSpaceFraction, 0.1, 0.7), band = (1 - fraction) / 2; return vertical ? [{ x: 0, y: 0, w: W, h: Math.round(H * band), side: 'top' }, { x: 0, y: H - Math.round(H * band), w: W, h: Math.round(H * band), side: 'bottom' }] : [{ x: 0, y: 0, w: Math.round(W * band), h: H, side: 'left' }, { x: W - Math.round(W * band), y: 0, w: Math.round(W * band), h: H, side: 'right' }]; })() : J.sideZones(W, H, project.centerDir))) : null;\n  const zones = __ctZones;"
+  },
+  {
+    "replace": "        const halves = zones ? splitHalf(u.text, plan.lang) : null;",
+    "code": "        const halves = zones && !__ctOneSided ? splitHalf(u.text, plan.lang) : null;"
+  },
+  {
+    "replace": "        if (zones) splitCut(cut, halves, zones, st, dur, LS);",
+    "code": "        if (zones) {\n          if (__ctOneSided) {\n            const zone = zones[0];\n            cut.zone = Object.assign({}, zone);\n            if (LS && LS.params && J.LAYOUTS[cut.layout]?.plan) {\n              const text = String(cut.text || '');\n              cut.params = J.LAYOUTS[cut.layout].plan(J.rng(J.h(cut.seed, 23)), { text, n: [...text.replace(/\\s+/g, '')].length, W: zone.w, H: zone.h, dur }, st);\n            }\n          } else splitCut(cut, halves, zones, st, dur, LS);\n        }"
+  }
+]

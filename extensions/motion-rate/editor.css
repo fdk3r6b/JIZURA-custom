@@ -1,0 +1,7 @@
+#motionBar { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:5px; font-size:12px; flex:none; }
+#motionBar[hidden], #motionBar [hidden] { display:none; }
+#motionBar select, #motionBar input[type=number] { font:inherit; padding:4px; }
+#motionBar input[type=number] { width:64px; }
+#motionBar input[type=range] { width:clamp(70px,8vw,130px); accent-color:var(--amber); }
+#motionBar output { color:var(--cyan); }
+#motionBar label { display:inline-flex; gap:4px; align-items:center; }

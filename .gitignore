@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+dev/node_modules/
+build/
+.codegraph/
+_site/
+google*.html

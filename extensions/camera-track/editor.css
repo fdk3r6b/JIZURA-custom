@@ -1,0 +1,43 @@
+#cameraWorkspace { display:flex; flex-direction:column; gap:6px; min-width:0; }
+#cameraWorkspace .ct-workspace-tabs { display:flex; gap:8px; border-bottom:1px solid var(--line); }
+#cameraWorkspace .ct-workspace-tab { border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; padding:7px 10px 6px; color:var(--muted,#a6a3ad); font-size:12px; cursor:pointer; }
+#cameraWorkspace .ct-workspace-tab[aria-selected=true] { color:var(--text,#eee); border-bottom-color:var(--cyan,#4dd6cd); }
+#cameraWorkspace .ct-workspace-tab:focus-visible { outline:2px solid var(--cyan,#4dd6cd); outline-offset:1px; }
+#cameraWorkspace .ct-workspace-page { min-width:0; }
+#cameraWorkspace .ct-workspace-page[hidden] { display:none; }
+#cameraTrack { display:flex; flex-direction:column; gap:5px; padding:0; margin:4px 0 8px; border:0; border-radius:0; background:transparent; }
+#cameraTrack .ct-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-height:30px; }
+#cameraTrack .ct-head > strong { color:var(--cyan,#4dd6cd); margin-right:4px; }
+#cameraTrack .ct-head label, #cameraTrack .ct-tools label { display:flex; align-items:center; gap:5px; color:var(--muted,#a6a3ad); font-size:11px; }
+#cameraTrack .ct-head select { width:auto; max-width:120px; }
+#cameraTrack .ct-head .ct-sensitivity { display:grid; grid-template-columns:auto 72px auto; gap:4px; }
+#cameraTrack .ct-head .ct-sensitivity input[type=range] { width:72px; min-width:56px; }
+#cameraTrack .ct-head .ct-sensitivity output { min-width:32px; color:var(--text,#eee); font:10px var(--mono,monospace); }
+#cameraTrack .ct-head .ct-sensitivity input:disabled { opacity:.45; }
+#cameraTrack .ct-enabled { margin-right:auto; }
+#cameraTrack .ct-enabled input { accent-color:var(--cyan,#4dd6cd); }
+#cameraWorkspace .ct-time-ruler { width:100%; height:20px; display:block; border:1px solid var(--line); border-bottom:0; border-radius:var(--r) var(--r) 0 0; background:#131316; }
+#cameraWorkspace .ct-time-ruler + #timeline { border-top:0; border-radius:0 0 var(--r) var(--r); }
+#cameraTrackCanvas { width:100%; height:76px; display:block; border:1px solid var(--line); border-top:0; border-radius:0 0 var(--r) var(--r); margin-top:-5px; background:var(--panel); cursor:pointer; touch-action:none; outline:none; }
+#cameraTrackCanvas:focus-visible { outline:2px solid var(--cyan,#4dd6cd); outline-offset:1px; }
+#cameraTrack .ct-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; }
+#cameraTrack .ct-tools label { gap:4px; }
+#cameraTrack .ct-tools select { width:auto; max-width:140px; min-width:78px; font-size:11px; }
+#cameraTrack .ct-tools .ct-range { min-width:122px; display:grid; grid-template-columns:auto 1fr auto; }
+#cameraTrack .ct-range input[type=range] { width:68px; min-width:52px; }
+#cameraTrack .ct-range output { min-width:35px; color:var(--text,#eee); font:10px var(--mono,monospace); }
+#cameraTrack .ct-selection { color:var(--cyan,#4dd6cd); font-size:11px; margin-left:auto; }
+#cameraTrack .ct-status { color:var(--muted,#a6a3ad); font-size:10px; line-height:1.3; min-height:12px; }
+#ctMenu { position:fixed; z-index:10000; display:grid; min-width:130px; padding:4px; border:1px solid var(--line); border-radius:7px; background:var(--panel,#202027); box-shadow:0 8px 24px rgba(0,0,0,.45); }
+#ctMenu[hidden] { display:none; }
+#ctMenu button { border:0; background:transparent; color:var(--text,#eee); text-align:left; padding:7px 9px; border-radius:4px; cursor:pointer; }
+#ctMenu button:hover:not(:disabled) { background:rgba(255,255,255,.1); }
+#ctMenu button:disabled { opacity:.45; cursor:default; }
+#app.camera-editor-mode:not(.is-easy):not(.is-mobile) .col-right { display:none; }
+@media (min-width:1181px) { #app.camera-editor-mode:not(.is-easy):not(.is-mobile) .col-stage { grid-column:2 / -1; } }
+#app.is-mobile #cameraWorkspace { display:none; }
+@media (max-width:760px) { #cameraWorkspace .ct-workspace-tabs { gap:4px; } #cameraWorkspace .ct-workspace-tab { padding:7px 8px 6px; } #cameraTrack .ct-head { gap:4px; } #cameraTrack .ct-tools { gap:6px; } #cameraTrack .ct-tools select { max-width:108px; } }
+#app .camera-space-mode { align-items:center; gap:6px 12px; margin:2px 0 8px; font-size:12px; }
+#app .camera-space-mode label { display:flex; align-items:center; gap:7px; color:var(--text); }
+#app .camera-space-mode select { width:auto; min-width:150px; }
+#app .camera-space-mode small { flex:1 1 100%; color:var(--muted); font-size:11px; }

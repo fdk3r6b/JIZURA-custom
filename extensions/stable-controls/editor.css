@@ -1,0 +1,47 @@
+/* Reserve identical tracks across selection, playback, empty gaps and editor modes. */
+#app:not(.is-mobile) .col-stage { gap:7px; }
+#app:not(.is-mobile) .tl-bar {
+  flex:0 0 30px; height:30px; margin:1px 0; flex-wrap:nowrap;
+  min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin;
+}
+#app:not(.is-mobile) .tl-bar > * { flex-shrink:0; white-space:nowrap; }
+#app:not(.is-mobile) .tl-bar .tl-hint { flex:1 1 auto; min-width:0; text-overflow:ellipsis; overflow:hidden; }
+#app:not(.is-mobile) .rate-slot {
+  flex:0 0 36px; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin;
+}
+#app:not(.is-mobile) #motionBar {
+  height:30px; margin:0; flex-wrap:nowrap; white-space:nowrap;
+  font-variant-numeric:tabular-nums; gap:6px;
+}
+#motionBar > * { flex:none; }
+#motionBar #motionGroup { width:100px; }
+#motionBar input[type=range] { flex:1 1 120px; min-width:72px; max-width:200px; }
+#motionBar #motionRate, #motionBar #motionSeconds { width:61px; }
+#motionBar output { min-width:73px; }
+#app:not(.is-mobile) #cutInfo {
+  display:grid; grid-template-columns:repeat(5,minmax(104px,1fr));
+  grid-template-rows:27px 27px 28px; gap:5px 6px; align-content:start;
+  flex:0 0 100px; min-width:0; overflow:auto; scrollbar-width:thin;
+}
+#cutInfo > .chip {
+  display:flex; align-items:center; gap:6px; min-width:0; height:27px; padding:0 7px;
+  font-size:12px; text-align:left; border-radius:4px; white-space:nowrap;
+}
+#cutInfo > .chip b { flex:none; font-size:11px; margin:0; }
+#cutInfo > .chip span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#cutInfo > .hint { grid-column:1/-1; }
+#cutInfo .cut-actions {
+  grid-column:1/-1; grid-row:3; display:flex; align-items:center; gap:6px;
+  min-width:0; white-space:nowrap;
+}
+#cutInfo .cut-actions .mono { flex:0 0 82px; text-align:center; }
+#cutInfo .cut-copy { flex:1; min-width:0; flex-wrap:nowrap; justify-content:flex-end; }
+#cutInfo .cut-copy select { min-width:0; max-width:136px; text-overflow:ellipsis; }
+#cutInfo .cut-actions .cut-roll { margin:0; }
+#app:not(.is-mobile) #motionBar input[type=range] {
+  flex:0 0 clamp(74px,calc(100% - 538px),200px);
+}
+#app:not(.is-mobile) #motionBar label[hidden] {
+  display:inline-flex !important; visibility:hidden;
+}
+#app:not(.is-mobile) #motionBar output { min-width:84px; text-align:right; margin-left:auto; }

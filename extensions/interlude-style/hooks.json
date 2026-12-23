@@ -1,0 +1,6 @@
+[
+  {
+    "replace": "    if (hit && e.type === 'pointerup') selectClip(hit);",
+    "code": "    if (hit && e.type === 'pointerup' && window.__jzSelectInterlude && window.__jzSelectInterlude(hit, e)) { } else if (hit && e.type === 'pointerup') selectClip(hit);"
+  }
+]

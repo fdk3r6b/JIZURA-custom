@@ -1,0 +1,59 @@
+#cutPick.floating-picker {
+  position:fixed; z-index:180; inset:64px 12px auto auto;
+  width:min(780px,calc(100vw - 24px)); height:min(68vh,640px);
+  max-width:calc(100vw - 16px); max-height:calc(100vh - 16px);
+  min-width:min(300px,calc(100vw - 16px)); min-height:min(218px,calc(100vh - 16px));
+  display:flex; flex-direction:column; overflow:hidden; resize:none;
+  box-sizing:border-box; padding:0; border-radius:10px; border:1px solid var(--line2);
+  box-shadow:0 12px 40px #0008,0 2px 8px #0005;
+}
+#cutPick.floating-picker .picker-grip {
+  flex:0 0 22px; width:28px; align-self:flex-end;
+  cursor:nwse-resize; touch-action:none; user-select:none;
+  background:linear-gradient(135deg, transparent 40%, var(--muted) 40% 49%,
+    transparent 49% 62%, var(--muted) 62% 71%, transparent 71%) right 5px bottom 4px / 14px 14px no-repeat;
+}
+#cutPick.floating-picker .cut-pick-top {
+  position:static; padding:0 12px 10px; margin:0; overflow:auto; flex:none;
+  max-height:55%; overscroll-behavior:contain;
+}
+#cutPick.floating-picker .cut-pick-h {
+  cursor:grab; user-select:none; touch-action:none; padding:10px 0 8px; margin-bottom:2px;
+}
+#cutPick.floating-picker .cut-pick-h:active { cursor:grabbing; }
+#cutPick.floating-picker .cut-pick-h::before {
+  content:""; width:8px; height:16px; flex:none;
+  background:radial-gradient(circle,var(--muted) 1px,transparent 1.3px) 0 0/4px 5px;
+}
+#cutPick.floating-picker #cutPickTitle { font-size:14px; color:var(--amber); }
+#cutPick.floating-picker #cutPickGrid {
+  min-height:0; flex:1 1 0; overflow:auto; padding:12px;
+  grid-template-columns:repeat(auto-fill,min(var(--card-size,168px),100%));
+  grid-auto-rows:max-content; align-content:start; align-items:start; justify-content:center; gap:12px;
+  overscroll-behavior:contain; scrollbar-gutter:stable; overflow-anchor:none;
+}
+
+#cutPickGrid .tcard { min-width:0; height:max-content; }
+#cutPickGrid .tcard canvas { flex:none; width:100%; height:auto; aspect-ratio:auto; }
+#cutPickGrid .tcard-name { flex:none; max-width:100%; }
+
+#cutPick .picker-size { display:flex; align-items:center; gap:10px; margin:0 0 10px; font-size:12px; color:var(--muted); }
+#pickerSize { flex:1; min-width:60px; margin:0; accent-color:var(--amber); cursor:pointer; }
+#cutPick .picker-size output { min-width:52px; text-align:right; font:12px var(--mono); color:var(--cyan); }
+#cutPick .picker-notice { padding:8px 12px; color:var(--muted); font-size:12px; }
+#cutPickGrid[inert] { opacity:.45; }
+
+#cutPickGrid .tcard.is-on {
+  position:relative;
+  border-color:#ffbd45;
+  outline:2px solid #ffbd45;
+  outline-offset:-2px;
+  box-shadow:0 0 9px #ffb02055;
+}
+#cutPickGrid .tcard.is-on .tcard-name { background:#ffbd45; color:#19140b; font-weight:700; }
+#cutPickGrid .tcard.is-on .tcard-name span:first-child { color:inherit; }
+#cutPickGrid .tcard.is-on::after {
+  content:"✓"; position:absolute; top:5px; right:5px; pointer-events:none;
+  width:22px; height:22px; border-radius:50%; background:#ffbd45; color:#19140b;
+  font:bold 16px/22px system-ui; text-align:center; box-shadow:0 1px 5px #0009;
+}

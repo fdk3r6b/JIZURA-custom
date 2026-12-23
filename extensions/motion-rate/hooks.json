@@ -1,0 +1,54 @@
+[
+  {
+    "before": "          if (__ctOneSided) {",
+    "code": "        if (tech.motion && J.applyMotion) J.applyMotion(cut, tech.motion);"
+  },
+  {
+    "before": "        for (let q = evMark; q < plan.events.length; q++) evOwner.set(plan.events[q], cut);",
+    "code": "        if (cut.motion) J.timeAccents(cut,plan.events,evMark);"
+  },
+  {
+    "before": "  const el = $('cutInfo');",
+    "code": "  if (J.showMotion) J.showMotion(cut);"
+  },
+  {
+    "replace": "ho.apply(env, it, amt, ctx)",
+    "code": "ho.apply(J.rateEnv(env,'hold'), it, amt, ctx)"
+  },
+  {
+    "replace": "J.TREAT[cut.treat].apply(env, it, cut.treatP || {})",
+    "code": "J.TREAT[cut.treat].apply(J.rateEnv(env,'treat'), it, cut.treatP || {})"
+  },
+  {
+    "replace": "J.BG[mainCut.bg].draw(env, mainCut.bgP || {})",
+    "code": "J.BG[mainCut.bg].draw(J.rateEnv(env,'bg'), mainCut.bgP || {})"
+  },
+  {
+    "replace": "cam = CD.get(env, cut.camP || {})",
+    "code": "cam = CD.get(J.rateEnv(env,'cam'), cut.camP || {})"
+  },
+  {
+    "replace": "D.draw(env, null, d)",
+    "code": "D.draw(J.rateEnv(env,'decor'), null, d)"
+  },
+  {
+    "replace": "D.draw(env, bb, d)",
+    "code": "D.draw(J.rateEnv(env,'decor'), bb, d)"
+  },
+  {
+    "replace": "bb = L.render(env);",
+    "code": "bb = L.render(J.rateEnv(env,'layout'));"
+  },
+  {
+    "before": "J.mainDraw = (env, it) => {",
+    "code": "J.rateEnv = env => env;"
+  },
+  {
+    "before": "  it.seed = it.seed != null ? it.seed : J.h(cut.seed, (it.mi | 0) + 1, 7);",
+    "code": "  if (env.motionSource) env = env.motionSource;"
+  },
+  {
+    "replace": "const dt = (t - ev.t) * 24;",
+    "code": "const dt = (t - ev.t) * 24 * (ev.motionRate || 1);"
+  }
+]

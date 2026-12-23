@@ -1,0 +1,14 @@
+[
+  {
+    "before": "        if (tech.decor !== undefined) {",
+    "code": "        if (Array.isArray(tech.styleDecor)) decor = tech.styleDecor.filter(d => J.DECOR[d.id]).map(d => ({...d})); else"
+  },
+  {
+    "before": "        if (tech.fx === 'none' || (tech.fx && J.FXE[tech.fx])) {",
+    "code": "        if (Array.isArray(tech.styleEvents)) { plan.events.splice(evMark); for (const a of tech.styleEvents) if (a.type !== 'flash' || fx.flash) addEvent(cs + a.offset * dur, a.type, a.amp, a.dur); } else"
+  },
+  {
+    "before": "  const fields = new Set(slot.batchFields || []);",
+    "code": "  if (group === 'decor') delete slot.styleDecor; if (group === 'fx') delete slot.styleEvents;"
+  }
+]

@@ -1,0 +1,9 @@
+#lyricFindOpen { display:block; margin:6px 0 0 auto; color:var(--cyan); }
+#lyricFind { width:min(560px,94vw); }
+#lyricFind .fr-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:10px 0; }
+#lyricFind input[type=text] { flex:1; min-width:100px; padding:9px; }
+#lyricFind pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--raised); border:1px solid var(--line2); padding:12px; max-height:26vh; min-height:60px; overflow:auto; font:inherit; line-height:1.6; }
+#lyricFind mark { background:#f5a50c44; color:inherit; }
+#lyricFind mark.current { background:var(--amber); color:#181413; }
+#lyricFind footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+#lyricFind output { color:var(--cyan); margin-right:auto; }

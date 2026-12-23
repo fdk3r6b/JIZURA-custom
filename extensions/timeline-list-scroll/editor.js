@@ -1,0 +1,1 @@
+/* Timeline list scrolling is injected inside selectClip by hooks.json. */

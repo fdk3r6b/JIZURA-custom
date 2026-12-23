@@ -1,0 +1,46 @@
+[
+  {
+    "replace": "  requestAnimationFrame(tick);\n  if (S.exporting) return;",
+    "code": "  requestAnimationFrame(tick);"
+  },
+  {
+    "replace": "  pause();\n  const ac = new AbortController(); S.exporting = ac;",
+    "code": "  const ac = new AbortController(); S.exporting = ac;"
+  },
+  {
+    "replace": "    for (let i = 0; i < total; i++) {\n      if (signal && signal.aborted) { closeEnc(); throw new Error(",
+    "code": "    for (let i = 0; i < total; i++) {\n      await J.exportYield();\n      if (signal && signal.aborted) { closeEnc(); throw new Error("
+  },
+  {
+    "replace": "await new Promise(r => setTimeout(r, 2));",
+    "code": "await J.waitExportEncoder(venc, 4, signal);"
+  },
+  {
+    "replace": "      let spins = 0;",
+    "code": ""
+  },
+  {
+    "replace": "// (time in the background doesn't count: a phone pauses the encoder while the page is hidden)",
+    "code": "// Queue-drain events keep background exports from depending on throttled timers."
+  },
+  {
+    "replace": "if (!document.hidden && ++spins > 15000) throw new Error(",
+    "code": "if (false) throw new Error("
+  },
+  {
+    "replace": "error: e => { err = e; }",
+    "code": "error: e => { err = e; venc.dispatchEvent(new Event('jizura-export-error')); }"
+  },
+  {
+    "replace": "await new Promise(r => setTimeout(r, 0));",
+    "code": "void 0;"
+  },
+  {
+    "replace": "error: e => { aErr = e; }",
+    "code": "error: e => { aErr = e; aenc.dispatchEvent(new Event('jizura-export-error')); }"
+  },
+  {
+    "replace": "if (aenc.encodeQueueSize > 16) await new Promise(r => setTimeout(r, 1));",
+    "code": "if (aenc.encodeQueueSize > 16) await J.waitExportEncoder(aenc, 16, signal);"
+  }
+]

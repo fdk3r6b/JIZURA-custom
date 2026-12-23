@@ -1,0 +1,26 @@
+[
+  {
+    "replace": "  if (!cut && S.selLines.size) { el.textContent = lockedLabel; closeCutPick(); return; }",
+    "code": "  if (!cut && S.selLines.size) { el.textContent = lockedLabel; window.__jzSuspendPicker?.(); return; }"
+  },
+  {
+    "before": "  if (!cut) { el.innerHTML =",
+    "code": "  if (!cut) { el.textContent = ''; window.__jzSuspendPicker?.(); return; }"
+  },
+  {
+    "replace": "  closeCutPick();\n  replan();\n  commit();\n  seek(t0);",
+    "code": "  replan();\n  commit();\n  seek(t0);"
+  },
+  {
+    "replace": "  if (cutPick.g === g && cutPick.line === cut.line && cutPick.k === k) { closeCutPick(); updateCutInfo(); return; }",
+    "code": "  if (cutPick.g === g && cutPick.line === cut.line && cutPick.k === k && !$('cutPick').hidden) { fillCutPick(true); return; }"
+  },
+  {
+    "replace": "  const th = 80, tw = Math.max(72, Math.round(th * W / H));",
+    "code": "  const tw = 192, th = Math.round(tw * H / W);"
+  },
+  {
+    "replace": "  if (scrollActive && activeBtn) requestAnimationFrame(() => { try { activeBtn.scrollIntoView({ block: 'nearest' }); } catch (e) {} });",
+    "code": "  if (scrollActive) requestAnimationFrame(() => {\n    if ($('cutPick').hidden || cutPick.g !== g) return;\n    const card = grid.querySelector('.tcard.is-on');\n    if (!card) { grid.scrollTop = 0; return; }\n    const r = card.getBoundingClientRect(), box = grid.getBoundingClientRect();\n    grid.scrollTop += r.top - box.top - grid.clientTop - Math.max(0,(grid.clientHeight-r.height)/2);\n  });"
+  }
+]

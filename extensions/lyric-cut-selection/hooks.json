@@ -1,0 +1,38 @@
+[
+  {
+    "replace": "  function selectClip({line, additive, range}) {",
+    "code": "  function selectClip({line, additive, range, cutKey}) {\n    if (cutKey) {\n      const items = lyricItems(), keys = items.map(item=>item.key);\n      const chosen = additive ? lyricSelectionKeys(S.selLines,items) : new Set();\n      const a = keys.indexOf(S.selLines.cutAnchor), b = keys.indexOf(cutKey);\n      if (range && a>=0 && b>=0) {\n        for(let i=Math.min(a,b);i<=Math.max(a,b);i++) chosen.add(keys[i]);\n      } else if(chosen.has(cutKey)) chosen.delete(cutKey);\n      else chosen.add(cutKey);\n      S.selLines = lyricSelection(chosen,range && a>=0 ? keys[a] : cutKey);\n      S.lastSelLine=line;\n    } else {\n    delete S.selLines.cutKeys;\n    delete S.selLines.cutAnchor;"
+  },
+  {
+    "replace": "      S.lastSelLine = line;\n    }",
+    "code": "      S.lastSelLine = line;\n    }\n    }"
+  },
+  {
+    "replace": "      click = { line: ln ? ln.index : -1,",
+    "code": "      const item = lyricItems().find(({cut})=>cut.start<=t && t<cut.end);\n      click = { cutKey:item?.key, line:item ? item.cut.line : ln ? ln.index : -1,"
+  },
+  {
+    "replace": "function syncSelection() {",
+    "code": "function lyricItems() {\n  const counts=new Map(), items=[];\n  for(const cut of S.plan.cuts) {\n    const line=cut.line;\n    if(line<0 || !S.plan.lines[line] || S.plan.lines[line].interlude || !J.LAYOUTS[cut.layout] || J.LAYOUTS[cut.layout].special) continue;\n    const k=counts.get(line)||0;\n    counts.set(line,k+1);\n    items.push({cut,key:line+'.'+k});\n  }\n  return items;\n}\nfunction lyricSelectionKeys(lines,items) {\n  return new Set(items.filter(({cut,key})=>lines.has(cut.line) && (!lines.cutKeys || lines.cutKeys.has(key))).map(i=>i.key));\n}\nfunction lyricSelection(keys,anchor) {\n  const lines=new Set([...keys].map(key=>parseInt(key,10)));\n  lines.cutKeys=keys;\n  lines.cutAnchor=anchor;\n  return lines;\n}\nfunction syncSelection() {\n  if(S.selLines.cutKeys) {\n    const keys=lyricSelectionKeys(S.selLines,lyricItems());\n    S.selLines=lyricSelection(keys,S.selLines.cutAnchor);\n  }"
+  },
+  {
+    "replace": "    selectedCuts.push({cut, line, k}); counts.set(line, k + 1);",
+    "code": "    counts.set(line,k+1);\n    if(!S.selLines.cutKeys || S.selLines.cutKeys.has(line+'.'+k)) selectedCuts.push({cut,line,k});"
+  },
+  {
+    "replace": "  const summary = selectLabel +",
+    "code": "  const summary = n && S.selLines.cutKeys ? ('\u2702 ' + [...S.selLines.cutKeys].slice(0,3).map(key=>key.split('.').map(v=>+v+1).join('.')).join(', ') + (S.selLines.cutKeys.size>3?' \u2026':'') + ' \u00d7'+S.selLines.cutKeys.size) : selectLabel +"
+  },
+  {
+    "replace": "  for (const i of S.selLines) {",
+    "code": "  if(S.selLines.cutKeys) {\n    for(const {cut,key} of lyricItems()) {\n      if(!S.selLines.has(cut.line)||!S.selLines.cutKeys.has(key)) continue;\n      const left=X(cut.start),width=X(cut.end)-left;\n      x.fillStyle='rgba(245,165,12,.25)';\n      x.fillRect(left,top,width,bot-top);\n      x.strokeStyle='#f5a50c'; x.lineWidth=2*dpr;\n      x.strokeRect(left+dpr,top+dpr,Math.max(1,width-2*dpr),bot-top-2*dpr);\n    }\n  } else for (const i of S.selLines) {"
+  },
+  {
+    "replace": "    if (q('.ln-sel')) q('.ln-sel').addEventListener('click', e => {",
+    "code": "    if (q('.ln-sel')) q('.ln-sel').addEventListener('click', e => {\n      delete S.selLines.cutKeys; delete S.selLines.cutAnchor;"
+  },
+  {
+    "replace": "  if ($('batchSelAll')) $('batchSelAll').addEventListener('click', () => {",
+    "code": "  if ($('batchSelAll')) $('batchSelAll').addEventListener('click', () => {\n      delete S.selLines.cutKeys; delete S.selLines.cutAnchor;"
+  }
+]

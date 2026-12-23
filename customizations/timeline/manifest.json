@@ -1,0 +1,10 @@
+{
+  "base": "46a33b7efda08eab72c14e458394f6350959a798",
+  "version": "0.14.0",
+  "upstream": "https://github.com/852wa/JIZURA",
+  "sha256_lf": {
+    "src/08_planner.js": "16af0fb67b70f56fa7d0476a1a0de9e437f1e0a1990a116c566f83973e2ca912",
+    "src/12_ui.js": "062062f687c8bc381d7a41085c2279eb8717c3c24f864871d2acc82b51664b0c",
+    "app/style.css": "7e94ea61029a3d916bdf7782d65c8e3cc22069b4238da94ccf9c5e1f2bb58cbc"
+  }
+}

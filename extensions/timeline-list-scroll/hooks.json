@@ -1,0 +1,6 @@
+[
+  {
+    "before": "    syncSelection(); drawTimeline();\n  }\n  tl.addEventListener('pointerdown'",
+    "code": "    if (line >= 0) requestAnimationFrame(() => {\n      const row = S.lineEls[line], col = row && row.closest('.col-left');\n      if (!row || !col) return;\n      const r = row.getBoundingClientRect(), c = col.getBoundingClientRect();\n      const tapPanel = document.getElementById('tapPanel');\n      const pad = tapPanel && !tapPanel.hidden ? tapPanel.offsetHeight + 12 : 12;\n      const canScroll = col.scrollHeight > col.clientHeight + 1;\n      if (canScroll && (r.top < c.top + pad || r.bottom > c.bottom - 12)) {\n        col.scrollTo({ top: col.scrollTop + r.top - c.top - (col.clientHeight - r.height) / 2, behavior: 'smooth' });\n      } else if (!canScroll) {\n        const viewportH = document.documentElement.clientHeight;\n        const safeTop = tapPanel && !tapPanel.hidden ? Math.max(12, Math.min(tapPanel.getBoundingClientRect().bottom + 12, viewportH - 24)) : 12;\n        const safeBottom = viewportH - 12;\n        if (r.top < safeTop || r.bottom > safeBottom) {\n          const top = window.scrollY + r.top - safeTop - Math.max(0, (safeBottom - safeTop - r.height) / 2);\n          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });\n        }\n      }\n    });"
+  }
+]
