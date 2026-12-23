@@ -1,5 +1,9 @@
 # JIZURA 字面 — 文字PV自動構成ツール
 
+此儲存庫為 JIZURA 的非官方修改版，基於 [原作者的 JIZURA](https://github.com/852wa/JIZURA) v0.14.0，加入 R3.38 擴充。原始版權及 MIT 授權保留於 [LICENSE](LICENSE)。
+
+[開啟自訂版繁體中文網頁](https://fdk3r6b.github.io/JIZURA-custom/zh-hant/) · [自訂擴充說明](extensions/README.md) · [上游更新與部署說明](docs/custom-pages.md)
+
 **English edition:** [Open the app](https://852wa.github.io/JIZURA/en/) · [English guide](README.en.md)　／　**Bahasa Indonesia**：[Buka](https://852wa.github.io/JIZURA/id/) · [Panduan](README.id.md)　**Tiếng Việt**：[Mở](https://852wa.github.io/JIZURA/vi/) · [Hướng dẫn](README.vi.md)　**繁體中文**：[開啟](https://852wa.github.io/JIZURA/zh-hant/)　**简体中文**：[打开](https://852wa.github.io/JIZURA/zh-hans/)　**한국어**：[열기](https://852wa.github.io/JIZURA/ko/) · [한국어 가이드](README.ko.md)
 
 英語版 AE パネル：[ScriptUI](https://852wa.github.io/JIZURA/JIZURA_AE_en.jsx) · [CEP](https://852wa.github.io/JIZURA/JIZURA_CEP_en.zip)
