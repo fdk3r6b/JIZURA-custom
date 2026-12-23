@@ -1,4 +1,4 @@
-# JIZURA 瀏覽器擴充 R3.38
+# JIZURA 瀏覽器擴充 R3.39
 
 適用於官方 v0.14.0 搭配時間軸客製 r1。若是新的官方來源，先依 customizations/timeline/README.md 重套時間軸，再將此包的 build_custom.py 和 extensions 置於專案根目錄，執行下列指令。需要 Python、Node.js、Python Playwright 和 Chrome。建置在暫存副本檢查接點，更新各語言 HTML。只執行 build.py 將移除擴充效果。
 
@@ -16,6 +16,8 @@ python -X utf8 customizations/timeline/test_timeline.py
 若時間軸測試在外部還原包中，請使用該腳本的實際路徑。
 
 ## 字幕分鏡選取
+
+Ctrl／⌘+A 會依目前頁籤全選字幕分鏡或畫面軌片段。文字與數值輸入欄位保留原生全選。
 
 直接點字幕軌色塊選取單一分鏡，Ctrl 跳選、Shift 連選或拖曳框選。剪刀旁的數字表示行號與分鏡序號。分鏡手法、速率和軌道右鍵貼上依選取範圍套用。行鎖定與切分數仍以整行處理。
 

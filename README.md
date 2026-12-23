@@ -1,6 +1,6 @@
 # JIZURA 自訂版
 
-以歌詞與音樂製作動態歌詞影片的瀏覽器編輯器。此版本基於 [JIZURA v0.14.0](https://github.com/852wa/JIZURA)，加入時間軸與 R3.38 擴充功能。
+以歌詞與音樂製作動態歌詞影片的瀏覽器編輯器。此版本基於 [JIZURA v0.14.0](https://github.com/852wa/JIZURA)，加入時間軸與 R3.39 擴充功能。
 
 **[開啟繁體中文編輯器](https://fdk3r6b.github.io/JIZURA-custom/zh-hant/)** · [其他語系](https://fdk3r6b.github.io/JIZURA-custom/) · [擴充功能說明](extensions/README.md)
 

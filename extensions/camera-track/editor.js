@@ -682,8 +682,16 @@
       tlZoom(Math.exp(-e.deltaY*(e.ctrlKey ? 0.01 : 0.0025)),time);
     }
   }, {passive:false});
+  function selectAllCameraTargets() {
+    const targets = allTargets();
+    selected.clear();
+    targets.forEach(target => selected.add(target.id));
+    focusedId = anchorId = targets[0]?.id || null;
+    renderControls(); drawTrack();
+  }
+  lane.addEventListener('jizura-select-all', selectAllCameraTargets);
   lane.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyA') { e.preventDefault(); e.stopPropagation(); selected.clear(); allTargets().forEach(target=>selected.add(target.id)); focusedId=allTargets()[0]?.id||null; renderControls(); drawTrack(); }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyA') { e.preventDefault(); e.stopPropagation(); selectAllCameraTargets(); }
     if (e.key === 'Escape') { selected.clear(); focusedId=anchorId=null; renderControls(); drawTrack(); }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); mergeSelected(); }
   });
