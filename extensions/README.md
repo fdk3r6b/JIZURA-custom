@@ -1,4 +1,4 @@
-# JIZURA 瀏覽器擴充 R3.39
+# JIZURA 瀏覽器擴充 R3.40
 
 適用於官方 v0.14.0 搭配時間軸客製 r1。若是新的官方來源，先依 customizations/timeline/README.md 重套時間軸，再將此包的 build_custom.py 和 extensions 置於專案根目錄，執行下列指令。需要 Python、Node.js、Python Playwright 和 Chrome。建置在暫存副本檢查接點，更新各語言 HTML。只執行 build.py 將移除擴充效果。
 
@@ -14,6 +14,10 @@ python -X utf8 customizations/timeline/test_timeline.py
 ~~~
 
 若時間軸測試在外部還原包中，請使用該腳本的實際路徑。
+
+## 還原與重做
+
+字幕、時間、樣式、畫面軌與輸出設定共用操作歷史。使用 Ctrl／⌘+Z 還原，Ctrl／⌘+Shift+Z 或 Ctrl+Y 重做。拖曳與滑桿操作放開後合併為一步。新的修改會清除重做分支。歷史僅保留在目前編輯頁面，開啟其他專案或重新整理後不保留。音訊檔案本身不包含在歷史中。
 
 ## 字幕分鏡選取
 

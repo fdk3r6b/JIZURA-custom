@@ -916,6 +916,9 @@
   }
   bindRange('ctIntensity','intensity',0,1,100,'%'); bindRange('ctSpeed','speed',0.25,2,100,'%'); bindRange('ctTransitionDuration','transitionDuration',0.1,0.8,100,'s');
   $('ctRandomStyle').setAttribute('aria-label',L.random);
+  window.addEventListener('jizura-project-restored', () => {
+    syncSpaceModeUI(); renderControls(); drawTrack();
+  });
 
   // Re-render the lane whenever the core timeline redraws; it shares the same zoom and pan.
   const observer = window.ResizeObserver ? new ResizeObserver(drawTrack) : null;
