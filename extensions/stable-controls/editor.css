@@ -7,7 +7,7 @@
 #app:not(.is-mobile) .tl-bar > * { flex-shrink:0; white-space:nowrap; }
 #app:not(.is-mobile) .tl-bar .tl-hint { flex:1 1 auto; min-width:0; text-overflow:ellipsis; overflow:hidden; }
 #app:not(.is-mobile) .rate-slot {
-  flex:0 0 auto; min-height:36px; min-width:0; display:flex; align-items:center;
+  flex:0 0 auto; min-height:36px; min-width:0; display:flex; align-items:center; justify-content:flex-end;
 }
 #app:not(.is-mobile) #motionBar {
   min-height:30px; margin:0; flex-wrap:wrap;
@@ -44,5 +44,4 @@
 #cutInfo .cut-copy { flex:0 1 auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
 #cutInfo .cut-copy select { min-width:0; max-width:110px; text-overflow:ellipsis; }
 #cutInfo .cut-actions .cut-roll { margin:0; }
-#cutInfo .cut-actions #motionReset { margin-left:auto; }
 #app.is-mobile #motionBar { width:100%; }
