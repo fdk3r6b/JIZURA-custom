@@ -251,6 +251,9 @@
     drawTimeline();
     return true;
   };
+  window.__jzClearInterlude = () => {
+    selected.clear(); anchor=null; focusedLine=-1;
+  };
 
   const drawCore = drawTimeline;
   drawTimeline = function() {

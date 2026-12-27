@@ -60,6 +60,8 @@
     ctx.restore(); return result;
   };
   function handle(e) {
+    const under=J.cutAt(S.plan,tlTime(e));
+    if (under?.line===-1 && under.layout==='title') return null;
     const r=track.getBoundingClientRect(), y=e.clientY-r.top, {vd,off}=tlView();
     if (y<r.height*.3 || y>r.height-8) return null;
     let best=null, distance=7.5;
