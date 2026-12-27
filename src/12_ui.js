@@ -76,9 +76,11 @@ const AP = {
     this.stop();
     if (!this.gain) { this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination); this.applyVol(); }
     const s = this.ctx.createBufferSource(); s.buffer = buffer; s.connect(this.gain);
-    const off = Math.max(0, Math.min(offset, buffer.duration - 0.01));
+    const off = Math.max(0, offset);
     this.rate = rate > 0 ? rate : 1; s.playbackRate.value = this.rate;
-    s.start(0, off); this.src = s; this.startAt = this.ctx.currentTime; this.base = off;
+    // the video can be longer than the song: past its end only the clock runs
+    if (off < buffer.duration - 0.005) { s.start(0, off); this.src = s; }
+    this.startAt = this.ctx.currentTime; this.base = off;
   },
   stop() { if (this.src) { try { this.src.stop(); } catch (e) {} try { this.src.disconnect(); } catch (e) {} this.src = null; } },
   time() { return this.ctx ? this.base + (this.ctx.currentTime - this.startAt) * this.rate : 0; },
@@ -105,8 +107,21 @@ function initVolume() {
 function mergeProject(p) {
   const d = J.defaultProject();
   const o = Object.assign(d, p || {});
-  o.fx = Object.assign(J.defaultProject().fx, (p && p.fx) || {});
-  o.timing = Object.assign(J.defaultProject().timing, (p && p.timing) || {});
+  const D0 = J.defaultProject(), obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  o.fx = Object.assign(D0.fx, obj(p && p.fx));
+  o.timing = Object.assign(D0.timing, obj(p && p.timing));
+  // a broken or hand-edited file (or autosave) must not stop the page: anything unusable falls back to the default
+  const D = J.defaultProject();
+  for (const k of ['lyrics', 'title', 'artist']) if (typeof o[k] !== 'string') o[k] = o[k] == null || typeof o[k] === 'object' ? D[k] : String(o[k]);
+  if (!Object.prototype.hasOwnProperty.call(J.STYLES, o.style)) o.style = D.style;
+  if (!J.MOODS || !Object.prototype.hasOwnProperty.call(J.MOODS, o.mood)) o.mood = null;
+  if (!['16:9', '9:16', '4:3', '3:4', '1:1', '4:5', '21:9'].includes(o.aspect)) o.aspect = D.aspect;
+  if (![720, 1080, 1440, 2160].includes(+o.res)) o.res = D.res; else o.res = +o.res;
+  if (![24, 30, 60].includes(+o.fps)) o.fps = D.fps; else o.fps = +o.fps;
+  o.seed = Number.isFinite(+o.seed) && o.seed != null ? Math.trunc(+o.seed) : D.seed;
+  for (const [k, v] of Object.entries(D.fx)) if (typeof v === 'number' && !(o.fx[k] !== null && Number.isFinite(+o.fx[k]))) o.fx[k] = v;
+  o.timing.lineTimes = obj(o.timing.lineTimes);
+  o.timing.lineEnds = obj(o.timing.lineEnds);
   o.fadeOut = {
     video: J.clamp(parseFloat(p && p.fadeOut && p.fadeOut.video) || 0, 0, 15),
     audio: J.clamp(parseFloat(p && p.fadeOut && p.fadeOut.audio) || 0, 0, 15),
@@ -114,7 +129,8 @@ function mergeProject(p) {
   const en = J.defaultProject().enabled;
   for (const g of Object.keys(en)) en[g] = Object.assign(en[g], ((p && p.enabled) || {})[g] || {});
   o.enabled = en;
-  o.overrides = (p && p.overrides) || {};
+  o.overrides = obj(p && p.overrides);
+  for (const [k, v] of Object.entries(o.overrides)) if (!v || typeof v !== 'object') delete o.overrides[k];
   o.locks = { tech: {}, params: {} };
   // project files are untrusted: only plain keys may be locked, and only on (never a value we did not write)
   for (const [g, on] of Object.entries((p && p.locks && p.locks.tech) || {})) if (on === true && /^[\w-]+$/.test(g)) o.locks.tech[g] = true;
@@ -127,8 +143,8 @@ function mergeProject(p) {
     if (typeof v === 'boolean') o.colors[k] = v;
     else if (typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v)) o.colors[k] = v;
   }
-  o.userFonts = (Array.isArray(p && p.userFonts) ? p.userFonts : []).filter(uf => uf && J.SAFE_FONT_KEY.test(uf.key))
-    .map(uf => ({ key: uf.key, label: String(uf.label || uf.key).slice(0, 80), family: J.safeFamily(uf.family || uf.key.slice(5)), weight: J.clamp(parseInt(uf.weight, 10) || 400, 100, 900) }));
+  o.userFonts = (Array.isArray(p && p.userFonts) ? p.userFonts : []).filter(uf => uf && (J.SAFE_FONT_KEY.test(uf.key) || J.LOCAL_FONT_KEY.test(uf.key)))
+    .map(uf => ({ key: uf.key, label: String(uf.label || uf.key).slice(0, 80), family: J.LOCAL_FONT_KEY.test(uf.key) ? J.safeLocalFamily(uf.family || uf.key.slice(6)) : J.safeFamily(uf.family || uf.key.slice(5)), weight: J.clamp(parseInt(uf.weight, 10) || 400, 100, 900) }));
   for (const uf of o.userFonts) if (!J.FONTS[uf.key]) J.addUserFont(uf.key, uf.label, uf.family, uf.weight);
   migrateOrder(o, p);
   o.themeId = p && typeof p.themeId === 'string' && J.THEMES && J.THEMES[p.themeId] ? p.themeId : null;
@@ -142,7 +158,7 @@ function migrateOrder(o, p) {
   if (!p || was === 2) return;
   const map = J.parseOrderV1(o.lyrics || ''); if (!map) return;
   const mv = obj => { const r = {}; for (const [k, v] of Object.entries(obj || {})) { const i = +k; r[Number.isInteger(i) && map[i] != null ? map[i] : k] = v; } return r; };
-  o.timing.lineTimes = mv(o.timing.lineTimes); o.overrides = mv(o.overrides);
+  o.timing.lineTimes = mv(o.timing.lineTimes); o.timing.lineEnds = mv(o.timing.lineEnds); o.overrides = mv(o.overrides);
   const R = o.exportRange;
   if (R && Number.isInteger(R.from) && Number.isInteger(R.to)) {
     const idx = []; for (let i = R.from; i <= R.to && i < map.length; i++) idx.push(map[i]);
@@ -1180,32 +1196,64 @@ function editLine(li, ln) {
 /* ---------------- 歌詞・タイミングの取り消し（Ctrl+Z） ---------------- */
 // separate from the ◀ ▶ history of looks: lyric edits, dragged / typed / tapped line times
 const ED = { undo: [], redo: [] };
-const edSnap = () => JSON.stringify({ lyrics: S.project.lyrics, lineTimes: S.project.timing.lineTimes || {}, lineEnds: S.project.timing.lineEnds || {}, lastDur: S.project.timing.lastDur || 0 });
+// Timing snapshots include both ends and per-cut boundaries.
+const cutTimesOf = ov => Object.fromEntries(Object.entries(ov || {}).filter(([, o]) => o && o.cutTime).map(([k, o]) => [k, o.cutTime]));
+const edSnap = () => JSON.stringify({ lyrics: S.project.lyrics, lineTimes: S.project.timing.lineTimes || {}, lineEnds: S.project.timing.lineEnds || {}, lastDur: S.project.timing.lastDur || 0, cutTimes: cutTimesOf(S.project.overrides) });
+const edSnapAll = () => { const o = JSON.parse(edSnap()); o.ov = S.project.overrides || {}; o.range = S.project.exportRange || null; return JSON.stringify(o); };
+const edSame = (a, b) => { const x = JSON.parse(a), y = JSON.parse(b), f = o => JSON.stringify([o.lyrics, o.lineTimes || {}, o.lineEnds || {}, o.lastDur || 0, o.cutTimes || {}]);
+  return f(x) === f(y) && (!('ov' in x) || JSON.stringify([x.ov, x.range]) === JSON.stringify([S.project.overrides || {}, S.project.exportRange || null])); };
 function pushEdit() { const s = edSnap(); if (ED.undo[ED.undo.length - 1] !== s) ED.undo.push(s); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = []; updateEditBtns(); }
 function edGo(d) {
   const from = d < 0 ? ED.undo : ED.redo, to = d < 0 ? ED.redo : ED.undo;
-  if (!from.length) return;
+  while (from.length && edSame(from[from.length - 1], edSnap())) from.pop();       // a click on a handle that moved nothing
+  if (!from.length) { updateEditBtns(); return; }
   const o = JSON.parse(from.pop()), cur = JSON.parse(edSnap());
   if ('ov' in o) { cur.ov = S.project.overrides; cur.range = S.project.exportRange || null; }   // clearLyrics() also cleared these
+  if ('selected' in o) { cur.selected = [...S.selLines]; cur.anchor = S.lastSelLine; S.selLines = new Set(o.selected); S.lastSelLine = o.anchor ?? -1; }
   if ('selected' in o) {
     cur.selected = [...S.selLines]; cur.anchor = S.lastSelLine;
     S.selLines = new Set(o.selected); S.lastSelLine = o.anchor;
   }
   to.push(JSON.stringify(cur));
-  S.project.lyrics = o.lyrics; S.project.timing.lineTimes = o.lineTimes; S.project.timing.lineEnds = o.lineEnds; S.project.timing.lastDur = o.lastDur; $('lyrics').value = o.lyrics;
+  S.project.lyrics = o.lyrics; S.project.timing.lineTimes = o.lineTimes || {}; S.project.timing.lineEnds = o.lineEnds || {}; S.project.timing.lastDur = o.lastDur || 0; $('lyrics').value = o.lyrics;
   if ('ov' in o) { S.project.overrides = o.ov || {}; S.project.exportRange = o.range || null; }
+  else if (o.cutTimes) for (const k of new Set([...Object.keys(S.project.overrides), ...Object.keys(o.cutTimes)])) setOv(k, { cutTime: o.cutTimes[k] });
+  lyricBase = null;
   replan(); flushSave(); updateEditBtns();
   toast(d < 0 ? '元に戻しました' : 'やり直しました');
+}
+/* Typing in the lyrics box: what was set per line (times, cuts, locks, layouts, export range, ticks) follows its line when
+   lines are added, removed or split. Everything is mapped from the text as it was when typing began, so an undo inside the
+   box brings the settings back too. */
+let lyricBase = null;
+const moveKeys = (o, map) => { const r = {}; for (const [k, v] of Object.entries(o || {})) { if (!/^\d+$/.test(k)) r[k] = v; else if (map[k] != null) r[map[k]] = v; } return r; };
+function lyricsTyped(text) {
+  const P = S.project, now = () => JSON.stringify([P.timing.lineTimes || {}, P.timing.lineEnds || {}, P.timing.lastDur || 0, P.overrides || {}, P.exportRange || null]);
+  if (!lyricBase || lyricBase.set !== now()) {
+    const s = edSnapAll();
+    if (ED.undo[ED.undo.length - 1] !== s) ED.undo.push(s); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = []; updateEditBtns();
+    lyricBase = { snap: s, sel: [...S.selLines], hist: H.list.slice(), set: '' };
+  }
+  const B = JSON.parse(lyricBase.snap), map = J.mapLines(B.lyrics, text);
+  P.lyrics = text;
+  P.timing.lineTimes = map ? moveKeys(B.lineTimes, map) : B.lineTimes;
+  P.timing.lineEnds = map ? moveKeys(B.lineEnds, map) : (B.lineEnds || {});
+  P.overrides = map ? moveKeys(B.ov, map) : B.ov;
+  let R = B.range;
+  if (map && R) { const idx = []; for (let i = R.from; i <= R.to && i < map.length; i++) if (map[i] != null) idx.push(map[i]); R = idx.length ? { from: Math.min(...idx), to: Math.max(...idx) } : null; }
+  P.exportRange = R;
+  S.selLines = new Set(map ? lyricBase.sel.map(i => map[i]).filter(i => i != null) : lyricBase.sel); S.lastSelLine = -1;
+  // 前の案 / 次の案 hold per-line settings as well
+  if (H.list.length === lyricBase.hist.length) H.list = map ? lyricBase.hist.map(h => { const o = JSON.parse(h); o.overrides = moveKeys(o.overrides, map); return JSON.stringify(o); }) : lyricBase.hist.slice();
+  lyricBase.set = now();
 }
 // LRC を読み込む: replaces the lyrics (and everything tied to line numbers, like 歌詞を消す); undoable
 function loadLrc(text, sub) {
   if (S.tap || S.exporting) return;
   const P = S.project;
-  const snap = JSON.parse(edSnap()); snap.ov = P.overrides || {}; snap.range = P.exportRange || null;
-  ED.undo.push(JSON.stringify(snap)); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = [];
-  pause();
-  S.selLines.clear(); S.lastSelLine = -1;
-  P.lyrics = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').trim(); P.timing.lineTimes = {}; P.timing.lineEnds = {}; P.timing.lastDur = 0; P.overrides = {}; P.exportRange = null;
+  ED.undo.push(edSnapAll()); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = [];
+  pause(); lyricBase = null; S.selLines.clear(); S.lastSelLine = -1;
+  P.lyrics = J.applyLrcOffset(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).trim(); P.timing.lastDur = 0; P.timing.lineTimes = {}; P.timing.lineEnds = {}; P.overrides = {}; P.exportRange = null;
   $('lyrics').value = P.lyrics;
   replan(); flushSave(); updateEditBtns(); seek(0);
   const n = J.parseLyrics(P.lyrics).lines.filter(l => l.lrc != null).length;
@@ -1222,10 +1270,9 @@ function clearLyrics() {
   if (S.tap || S.exporting) return;
   const P = S.project;
   if (!P.lyrics.trim() && !Object.keys(P.timing.lineTimes || {}).length) { $('lyrics').focus(); return; }
-  const snap = JSON.parse(edSnap()); snap.ov = P.overrides || {}; snap.range = P.exportRange || null;
-  ED.undo.push(JSON.stringify(snap)); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = [];
-  pause();
-  P.lyrics = ''; P.timing.lineTimes = {}; P.timing.lineEnds = {}; P.timing.lastDur = 0; P.overrides = {}; P.exportRange = null; $('lyrics').value = '';
+  ED.undo.push(edSnapAll()); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = [];
+  pause(); lyricBase = null; S.selLines.clear(); S.lastSelLine = -1;
+  P.lyrics = ''; P.timing.lastDur = 0; P.timing.lineTimes = {}; P.timing.lineEnds = {}; P.overrides = {}; P.exportRange = null; $('lyrics').value = '';
   replan(); flushSave(); updateEditBtns(); seek(0);
   toast('歌詞を消しました（「元に戻す」か Ctrl+Z で戻せます）');
 }
@@ -1241,7 +1288,7 @@ async function resetAll() {
   clearRefMedia(true);
   if (J.forgetSong) await J.forgetSong();
   $('audioName').textContent = audioNameDefault;
-  ED.undo = []; ED.redo = []; H.list = []; H.i = -1;
+  ED.undo = []; ED.redo = []; H.list = []; H.i = -1; lyricBase = null; S.selLines.clear(); S.lastSelLine = -1;
   TL.z = 1; TL.off = 0;
   $('lyrics').value = ''; fontKey = '';
   syncUI(); replan(); commit(); updateEditBtns(); flushSave(); seek(0);
@@ -2267,7 +2314,8 @@ function syncUI() {
 
 /* ---------------- wiring ---------------- */
 function bind() {
-  $('lyrics').addEventListener('input', e => { S.project.lyrics = e.target.value; replanSoon(260); });
+  $('lyrics').addEventListener('input', e => { lyricsTyped(e.target.value); replanSoon(260); });
+  $('lyrics').addEventListener('blur', () => { lyricBase = null; });
   $('lyricLang').addEventListener('change', e => {
     remember();
     S.project.lang = e.target.value; replan(); renderFontRoles(); commit(); flushSave();
@@ -2282,7 +2330,7 @@ function bind() {
   $('lineScale').addEventListener('change', e => { S.project.timing.lineScale = J.clamp(parseFloat(e.target.value) || 1, 0.3, 4); replan(); });
   $('snap').addEventListener('change', e => { S.project.timing.snap = e.target.checked; replan(); });
   $('btnResetTimes').addEventListener('click', () => { pushEdit(); S.project.timing.lineTimes = {}; S.project.timing.lineEnds = {}; S.project.timing.lastDur = 0; replan(); });
-  $('audioFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadAudioFile(f); });
+  $('audioFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadAudioFile(f); e.target.value = ''; });
   $('btnTap').addEventListener('click', () => (S.tap ? stopTap() : startTap()));
   $('tapBtn').addEventListener('click', tapNow);
   $('tapRate').addEventListener('change', () => {
@@ -2508,8 +2556,8 @@ function bind() {
   $('accentOn').addEventListener('change', colorToggle('accentOn', ACCENT_KEYS));
   $('btnRandPalette').addEventListener('click', randomPalette);
   $('btnAddFont').addEventListener('click', () => {
-    const name = $('localFont').value.trim(); if (!name) return;
-    const key = 'local_' + name.replace(/\s+/g, '_');
+    const name = J.safeLocalFamily($('localFont').value); if (!name) return;
+    const key = J.localFontKey(name);
     const weight = /bold|太|black|heavy|w[6-9]|[6-9]00/i.test(name) ? 700 : 400;
     J.addUserFont(key, name + '（PC）', name, weight);
     S.project.userFonts = (S.project.userFonts || []).filter(u => u.key !== key).concat([{ key, label: name + '（PC）', family: name, weight }]);
@@ -2518,6 +2566,7 @@ function bind() {
   });
   $('fontFile').addEventListener('change', async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
+    e.target.value = '';                                   // the same file can be chosen again
     try {
       const uf = await J.loadFontFile(f);
       S.project.userFonts = (S.project.userFonts || []).filter(x => x.key !== uf.key).concat([uf]);
@@ -2605,20 +2654,15 @@ function bind() {
   document.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName) || '';
     const typing = /INPUT|TEXTAREA|SELECT/.test(tag) && e.target.type !== 'range' && e.target.type !== 'checkbox';
-    if (S.tap && (e.code === 'Space' || e.code === 'Enter') && !typing) { e.preventDefault(); tapNow(); return; }
+    if (S.tap && (e.code === 'Space' || e.code === 'Enter') && !typing) { e.preventDefault(); if (!e.repeat) tapNow(); return; }     // a held key is one tap
     if (S.tap && e.code === 'Escape') { pause(); stopTap(); return; }
     if (S.tap && e.code === 'Backspace' && !typing) { e.preventDefault(); tapBack(); return; }
-    if (S.tap && e.code === 'Tab' && !typing) { e.preventDefault(); tapCut(); return; }
+    if (S.tap && e.code === 'Tab' && !typing) { e.preventDefault(); if (!e.repeat) tapCut(); return; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !typing && !S.tap) { e.preventDefault(); edGo(e.shiftKey ? 1 : -1); return; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY' && !typing && !S.tap) { e.preventDefault(); edGo(1); return; }
     if (typing || $('termsDlg').open || $('resetDlg').open) return;
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyA' &&
-        !e.target.isContentEditable && !e.defaultPrevented && !document.querySelector('dialog[open]')) {
-      e.preventDefault();
-      if (!e.repeat) $('tlAll').click();
-      return;
-    }
-    if (e.code === 'Escape' && S.selLines.size) { $('tlClear').click(); return; }
+    if (/^Arrow/.test(e.code) && e.target.type === 'range') return;
+    if (e.repeat && !/^Arrow/.test(e.code)) { if (e.code === 'Space') e.preventDefault(); return; }
     if (e.code === 'Space') { e.preventDefault(); S.playing ? pause() : play(); }
     else if (e.code === 'ArrowRight') seek(S.t + (e.shiftKey ? 1 : 1 / S.plan.fps));
     else if (e.code === 'ArrowLeft') seek(S.t - (e.shiftKey ? 1 : 1 / S.plan.fps));
@@ -2647,7 +2691,7 @@ async function openLyricFile(f) {
   if (!f || S.tap || S.exporting) return;
   if (f.size > 2e6) { toast('LRC ファイルが大きすぎます'); return; }
   let text = '';
-  try { const buf = await f.arrayBuffer(); try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e2) { text = new TextDecoder('shift_jis').decode(buf); } }
+  try { text = J.decodeLyricBytes(await f.arrayBuffer()); }
   catch (err) { toast('LRC を読み込めませんでした'); return; }
   if (S.project.lyrics.trim() && !window.confirm('今の歌詞を LRC の内容に置き換えます（行ごとの時刻・指定・書き出す範囲も消えます。「元に戻す」で戻せます）。よろしいですか？')) return;
   // SRT / WebVTT subtitles: each block becomes a timed line, and a pause after a block's end time becomes an interlude
@@ -2658,13 +2702,15 @@ async function openLyricFile(f) {
 async function openProjectFile(f) {
   if (!f || S.exporting) return;
   try {
-    const np = mergeProject(JSON.parse(await f.text()));
+    const raw = JSON.parse(await f.text());
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !('lyrics' in raw)) throw new Error('not a JIZURA project');   // e.g. the JSON made for After Effects
+    const np = mergeProject(raw);
     if (S.tap) stopTap();
     pause();
     S.selLines.clear(); S.lastSelLine = -1;
     S.project = np;
     // another project: undo and 前の案 / 次の案 belonged to the old one
-    ED.undo = []; ED.redo = []; H.list = []; H.i = -1;
+    ED.undo = []; ED.redo = []; H.list = []; H.i = -1; lyricBase = null; S.selLines.clear(); S.lastSelLine = -1;
     syncUI(); replan(); restoreFonts(); commit(); updateEditBtns(); flushSave();
   }
   catch (err) { showMsg('プロジェクトを読み込めませんでした'); setTimeout(() => showMsg(null), 2500); }
@@ -2708,7 +2754,7 @@ async function loadAudioFile(f, restored) {
     S.project.timing.snap = true;
     syncUI(); replan();
     return true;
-  } catch (err) { if (my !== audioSeq) return false; $('audioName').textContent = '読み込めませんでした: ' + err.message; S.audio = null; return false; }
+  } catch (err) { if (my !== audioSeq) return false; $('audioName').textContent = '読み込めませんでした: ' + err.message; if (S.audio) { S.audio = null; $('bpm').placeholder = 'なし'; replan(); } return false; }
 }
 
 /* ---------------- かんたんモードの案内ツアー ---------------- */

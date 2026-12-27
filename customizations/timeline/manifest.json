@@ -1,10 +1,10 @@
 {
-  "base": "46a33b7efda08eab72c14e458394f6350959a798",
-  "version": "0.14.0",
+  "base": "4e308abecd8d0fa0b85d0664218aea473aaed690",
+  "version": "0.14.2",
   "upstream": "https://github.com/852wa/JIZURA",
   "sha256_lf": {
-    "src/08_planner.js": "16af0fb67b70f56fa7d0476a1a0de9e437f1e0a1990a116c566f83973e2ca912",
-    "src/12_ui.js": "062062f687c8bc381d7a41085c2279eb8717c3c24f864871d2acc82b51664b0c",
-    "app/style.css": "7e94ea61029a3d916bdf7782d65c8e3cc22069b4238da94ccf9c5e1f2bb58cbc"
+    "src/08_planner.js": "9d003555781554771b8335db6f31ecefc9c14ef7cf8cdb37e49a0a4af5fcf68c",
+    "src/12_ui.js": "9edd63052f277c015afceedbcbd500c43c8a24033e5778c89d55222fc6bae338",
+    "app/style.css": "10d9dd07d7d8175d0e7143e224a53d9c244f21cafe634158c266801231808190"
   }
 }

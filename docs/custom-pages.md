@@ -1,6 +1,6 @@
 # JIZURA 自訂版部署
 
-此為 [JIZURA 上游專案](https://github.com/852wa/JIZURA) 的非官方修改版。原始程式採 MIT 授權，版權與授權聲明保留在 `LICENSE`。目前儲存庫以 v0.14.0 的本機快照建立，尚未包含上游 Git 提交歷史。
+此為 [JIZURA 上游專案](https://github.com/852wa/JIZURA) 的非官方修改版。原始程式採 MIT 授權，版權與授權聲明保留在 `LICENSE`。客製版已合併 v0.14.2 主分支提交 `4e308ab`。原本的快照歷史與上游歷史各自起始，合併時以 v0.14.0 為檔案比對基準。
 
 本機可透過 `git fetch upstream` 取得上游更新，再核對核心接點與擴充。若尚未設定 upstream，執行 `git remote add upstream https://github.com/852wa/JIZURA.git`。
 

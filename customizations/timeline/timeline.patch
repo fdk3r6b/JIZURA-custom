@@ -1,8 +1,8 @@
 diff --git a/app/style.css b/app/style.css
-index 93029aa7e10e41dec9ee668d6de1f94b0a9d4ef6..dec0d8cfd51608f16474b359c7450393a937bd23 100644
+index 2b6b2b47cb6ba9aa09b79e3fb8b9dcb33c85be8b..85022722249c8f6afdbf1f624cf2f47092cd3b47 100644
 --- a/app/style.css
 +++ b/app/style.css
-@@ -154,6 +154,12 @@ button.tap { font: 700 18px/1 var(--mono); letter-spacing: 0.2em; padding: 16px;
+@@ -155,6 +155,12 @@ button.tap { font: 700 18px/1 var(--mono); letter-spacing: 0.2em; padding: 16px;
  button.play { width: 40px; height: 34px; padding: 0; font-size: 14px; }
  /* timeline controls, export range, line tools */
  .tl-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0 4px; flex-wrap: wrap; }
@@ -16,7 +16,7 @@ index 93029aa7e10e41dec9ee668d6de1f94b0a9d4ef6..dec0d8cfd51608f16474b359c7450393
  .tl-btns { display: flex; gap: 4px; margin-left: auto; }
  .rng-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0 2px; font-size: 12px; }
 diff --git a/src/08_planner.js b/src/08_planner.js
-index 7ab65a7cace45ebfdc45e75682c8457df27d6b30..578b80592efc714b06a48481f496c8597865b4fb 100644
+index ceaff1660863492e9b1bfa852d4c79c3bd6b8af0..09ad68404ed4d31c6d5a2afdb8a1d42a9bfea238 100644
 --- a/src/08_planner.js
 +++ b/src/08_planner.js
 @@ -32,7 +32,7 @@ J.defaultProject = () => ({
@@ -28,7 +28,7 @@ index 7ab65a7cace45ebfdc45e75682c8457df27d6b30..578b80592efc714b06a48481f496c859
    fadeOut: { video: 0, audio: 0 },
    overrides: {},
    locks: { tech: {}, params: {} },   // groups and values Randomize / Shuffle must not change (UI side only)
-@@ -338,6 +338,7 @@ J.plan = (project, audio) => {
+@@ -362,6 +362,7 @@ J.plan = (project, audio) => {
    let schemeIdx = 0;
    const nSchemes = st.schemes.length;
    const addEvent = (t, type, amp, dur) => plan.events.push({ t, type, amp, dur });
@@ -36,7 +36,7 @@ index 7ab65a7cace45ebfdc45e75682c8457df27d6b30..578b80592efc714b06a48481f496c859
    const evOwner = new WeakMap(); Object.defineProperty(plan, 'evOwner', { value: evOwner });
  
    // title card (supports isolated reroll & lock via project.overrides.title without shifting any lyric line)
-@@ -428,7 +429,12 @@ J.plan = (project, audio) => {
+@@ -452,7 +453,12 @@ J.plan = (project, audio) => {
        return;
      }
      const n = [...ln.text.replace(/\s+/g, '')].length;
@@ -50,7 +50,7 @@ index 7ab65a7cace45ebfdc45e75682c8457df27d6b30..578b80592efc714b06a48481f496c859
      const D = visEnd - s;
      const validSnap = arr => Array.isArray(arr) && arr.length && arr.every(c => c && typeof c.utext === 'string' && ln.text.includes(c.utext.trim()) && J.LAYOUTS[c.layout]);
      const snapCuts = ov.lock && validSnap(ov.lockedCuts) ? ov.lockedCuts : (!ov.lock && validSnap(ov.keptCuts) ? ov.keptCuts : null);
-@@ -558,6 +564,9 @@ J.plan = (project, audio) => {
+@@ -582,6 +588,9 @@ J.plan = (project, audio) => {
          // このカットだけの指定: applied on top of the draw with its own random stream, so changing one cut never
          // shifts the other cuts (history below keeps what was drawn, as if nothing had been changed here)
          const drawn = { layout, enter, exit, hold, treat, cam, decor: decor.map(d => d.id) };
@@ -60,7 +60,7 @@ index 7ab65a7cace45ebfdc45e75682c8457df27d6b30..578b80592efc714b06a48481f496c859
          let techBgP = null;
          if (tech.layout && J.LAYOUTS[tech.layout] && !J.LAYOUTS[tech.layout].special) {
            layout = tech.layout; LD = J.LAYOUTS[layout];
-@@ -635,6 +644,10 @@ J.plan = (project, audio) => {
+@@ -659,6 +668,10 @@ J.plan = (project, audio) => {
              enter = 'cut'; inDur = 0.12; setPrevExit('cut', 0);
            }
          }
@@ -71,7 +71,7 @@ index 7ab65a7cace45ebfdc45e75682c8457df27d6b30..578b80592efc714b06a48481f496c859
          if (tech.trans === 'none') {                  // このカットだけ「つなぎなし」: undo the join
            if (trans || morph) { enter = joinSaved.enter; inDur = joinSaved.inDur; setPrevExit(joinSaved.prevExit, joinSaved.prevOut); }
            trans = null; transP = {}; transDur = 0; morph = null;
-@@ -649,13 +662,34 @@ J.plan = (project, audio) => {
+@@ -673,13 +686,34 @@ J.plan = (project, audio) => {
            enter = 'cut'; inDur = 0.12;
            setPrevExit('cut', 0);
          }
@@ -107,7 +107,7 @@ index 7ab65a7cace45ebfdc45e75682c8457df27d6b30..578b80592efc714b06a48481f496c859
          if (zones) splitCut(cut, halves, zones, st, dur, LS);
          // 文字整列: effects don't pile up — one decoration, no text treatment on top of it
          if (plan.typeset) { cut.decor = cut.decor.slice(0, 1); if (cut.decor.length && cut.treat !== 'none') { cut.treat = 'none'; cut.treatP = {}; } }
-@@ -695,6 +729,16 @@ J.plan = (project, audio) => {
+@@ -719,6 +753,16 @@ J.plan = (project, audio) => {
            let extra = 0;
            for (const e of mine) if (e.type === 'chroma' || e.type === 'shake' && emph || extra++ < 1) plan.events.push(e);
          }
@@ -125,10 +125,27 @@ index 7ab65a7cace45ebfdc45e75682c8457df27d6b30..578b80592efc714b06a48481f496c859
        });
        // interlude in long gaps
 diff --git a/src/12_ui.js b/src/12_ui.js
-index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c5225dcebb5d 100644
+index 7d3e4ee041dfd580052f81bdc7f53df9fd727af5..6e2aec6a3f5848e11dde18c5375ab37ce5ff43a8 100644
 --- a/src/12_ui.js
 +++ b/src/12_ui.js
-@@ -184,7 +184,7 @@ function replan() {
+@@ -121,6 +121,7 @@ function mergeProject(p) {
+   o.seed = Number.isFinite(+o.seed) && o.seed != null ? Math.trunc(+o.seed) : D.seed;
+   for (const [k, v] of Object.entries(D.fx)) if (typeof v === 'number' && !(o.fx[k] !== null && Number.isFinite(+o.fx[k]))) o.fx[k] = v;
+   o.timing.lineTimes = obj(o.timing.lineTimes);
++  o.timing.lineEnds = obj(o.timing.lineEnds);
+   o.fadeOut = {
+     video: J.clamp(parseFloat(p && p.fadeOut && p.fadeOut.video) || 0, 0, 15),
+     audio: J.clamp(parseFloat(p && p.fadeOut && p.fadeOut.audio) || 0, 0, 15),
+@@ -157,7 +158,7 @@ function migrateOrder(o, p) {
+   if (!p || was === 2) return;
+   const map = J.parseOrderV1(o.lyrics || ''); if (!map) return;
+   const mv = obj => { const r = {}; for (const [k, v] of Object.entries(obj || {})) { const i = +k; r[Number.isInteger(i) && map[i] != null ? map[i] : k] = v; } return r; };
+-  o.timing.lineTimes = mv(o.timing.lineTimes); o.overrides = mv(o.overrides);
++  o.timing.lineTimes = mv(o.timing.lineTimes); o.timing.lineEnds = mv(o.timing.lineEnds); o.overrides = mv(o.overrides);
+   const R = o.exportRange;
+   if (R && Number.isInteger(R.from) && Number.isInteger(R.to)) {
+     const idx = []; for (let i = R.from; i <= R.to && i < map.length; i++) idx.push(map[i]);
+@@ -199,7 +200,7 @@ function replan() {
    // lines locked in older projects (seed only): take a snapshot now, so from here on they stay exactly as they are
    for (const [i, o] of Object.entries(S.project.overrides || {})) if (o && o.lock && !Array.isArray(o.lockedCuts)) { const snap = J.lineSnapshot(S.plan, +i); if (snap) o.lockedCuts = snap; }
    langNote();
@@ -137,7 +154,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    refreshLoopHold();
    renderLines(); sizeViewport(); drawTimeline(); updateTimeUI();
    lastCutIdx = -2;
-@@ -405,11 +405,12 @@ function seek(t) {
+@@ -420,11 +421,12 @@ function seek(t) {
  /* ---------------- timeline ---------------- */
  // zoomable view: [TL.off, TL.off + D / TL.z] seconds; line starts are draggable handles in the top band
  const layoutHue = k => (J.LAYOUT_ORDER.indexOf(k) * 37 + 30) % 360;
@@ -151,7 +168,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    const D = Math.max(0.001, S.plan.duration), vd = D / TL.z;
    TL.off = J.clamp(TL.off, 0, Math.max(0, D - vd));
    return { D, vd, off: TL.off };
-@@ -458,6 +459,13 @@ function drawTimeline() {
+@@ -473,6 +475,13 @@ function drawTimeline() {
        x.fillText(TL.z > 3 && cut.text ? cut.text : ((J.LAYOUTS[cut.layout] || {}).name || cut.layout), x0 + 5 * dpr, top + 13 * dpr); x.restore();
      }
    }
@@ -165,7 +182,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    // intra-line cut boundary handles (k >= 1): draggable inside the cut band without moving the line's start/end
    const OV = S.project.overrides || {};
    for (const ln of S.plan.lines) {
-@@ -482,12 +490,21 @@ function drawTimeline() {
+@@ -497,12 +506,21 @@ function drawTimeline() {
    for (const ln of S.plan.lines) {
      const lx = X(ln.start);
      if (lx < -20 * dpr || lx > w + 2) continue;
@@ -188,7 +205,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    if (TL.z > 1) {                                          // where the view sits in the whole song
      x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, h - 2 * dpr, w, 2 * dpr);
      x.fillStyle = '#f5a50c'; x.fillRect(off / D * w, h - 2 * dpr, Math.max(4, vd / D * w), 2 * dpr);
-@@ -497,6 +514,14 @@ function drawTimeline() {
+@@ -512,6 +530,14 @@ function drawTimeline() {
      x.fillStyle = 'rgba(245,165,12,0.16)';
      x.fillRect(X(r.start), 0, Math.max(2 * dpr, X(r.end) - X(r.start)), h);
    }
@@ -203,7 +220,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    const px = X(S.t);
    x.fillStyle = '#f5a50c'; x.fillRect(Math.round(px) - dpr, 0, 2 * dpr, h);
  }
-@@ -546,21 +571,143 @@ function tlCutDragTo(h, ev) {
+@@ -561,21 +587,143 @@ function tlCutDragTo(h, ev) {
    t = +J.clamp(t, lo, Math.max(lo, hi)).toFixed(3);
    ct[h.k] = +Math.max(0, t - ln.start).toFixed(3);
    setOv(h.line, { cutTime: ct });
@@ -355,7 +372,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
  }
  
  /* ---------------- keep the playing line in view (the list scrolls inside its column) ---------------- */
-@@ -622,6 +769,7 @@ function cutTechSlot(line, k) {
+@@ -637,6 +785,7 @@ function cutTechSlot(line, k) {
    return lay && t.layout == null ? Object.assign({ layout: lay }, t) : t;
  }
  function cutGroupVal(cut, g) {
@@ -363,7 +380,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    if (g === 'layout') return cut.layout || '';
    if (g === 'enter') return cut.enter || '';
    if (g === 'hold') return cut.hold || '';
-@@ -634,6 +782,7 @@ function cutGroupVal(cut, g) {
+@@ -649,6 +798,7 @@ function cutGroupVal(cut, g) {
    return '';
  }
  function groupName(g, k) {
@@ -371,7 +388,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    if (!k) return 'なし';
    const tbl = J.registry(g);
    return (tbl && tbl[k] && tbl[k].name) || k;
-@@ -660,7 +809,7 @@ function pickEnabledTech(g, opts) {
+@@ -675,7 +825,7 @@ function pickEnabledTech(g, opts) {
  }
  function rerollCurrentCut(kind) {
    if (S.exporting || S.tap) return;
@@ -380,7 +397,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    const k = lyricCutK(cut);
    if (!cut || k < 0) { toast('この位置のカットは抽選できません'); return; }
    remember();
-@@ -672,13 +821,14 @@ function rerollCurrentCut(kind) {
+@@ -687,13 +837,14 @@ function rerollCurrentCut(kind) {
    groups.forEach(g => {
      const allowNone = g === 'decor' || g === 'trans';
      const key = pickEnabledTech(g, { avoid: kind === 'omakase' ? cutGroupVal(cut, g) : null, allowNone, n });
@@ -397,7 +414,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    toast(kind === 'omakase' ? 'このカットをおまかせ' : 'このカットをシャッフル');
  }
  function updateCutInfo() {
-@@ -695,9 +845,15 @@ function updateCutInfo() {
+@@ -710,9 +861,15 @@ function updateCutInfo() {
    // the cut playing now is marked in the line list
    document.querySelectorAll('.cut-lay.playing').forEach(x => x.classList.remove('playing'));
    if (cut && S.lineEls[li]) { const kk = lyricCutK(cut), cs = kk >= 0 && S.lineEls[li].querySelector(`.cut-lay[data-k="${kk}"]`); if (cs) cs.classList.add('playing'); }
@@ -414,7 +431,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      closeCutPick();
      const chip = (cls, k, v) => `<span class="chip ${cls}"><b>${k}</b>${v}</span>`;
      const n = (tbl, k) => (tbl[k] ? tbl[k].name : k);
-@@ -715,19 +871,21 @@ function updateCutInfo() {
+@@ -730,19 +887,21 @@ function updateCutInfo() {
    const k = lyricCutK(cut);
    const slot = k >= 0 ? cutTechSlot(cut.line, k) : {};
    const quiet = k >= 0 ? cutQuietSlot(cut.line, k) : {};
@@ -441,7 +458,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    if (k >= 0) {
      el.querySelectorAll('button.chip[data-g]').forEach(b => b.addEventListener('click', () => toggleCutPick(b.dataset.g, cut, k)));
      el.querySelectorAll('button.cut-roll').forEach(b => b.addEventListener('click', () => rerollCurrentCut(b.dataset.roll)));
-@@ -739,7 +897,7 @@ function updateCutInfo() {
+@@ -754,7 +913,7 @@ function updateCutInfo() {
    followCutPick(cut, k);
  }
  function followCutPick(cut, k) {
@@ -450,7 +467,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    const p = $('cutPick');
    if (!cut || k < 0) {
      cutPick.g = null; cutPick.line = -1; cutPick.k = -1;
-@@ -752,18 +910,19 @@ function followCutPick(cut, k) {
+@@ -767,18 +926,19 @@ function followCutPick(cut, k) {
    fillCutPick();
  }
  function closeCutPick() {
@@ -472,7 +489,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
  }
  function cutPickMatchTag(def, tag) {
    if (!tag) return true;
-@@ -802,11 +961,11 @@ function fillCutPick(scrollActive) {
+@@ -817,11 +977,11 @@ function fillCutPick(scrollActive) {
    const g = cutPick.g, grid = $('cutPickGrid');
    if (!g || !grid) return;
    const meta = CHIP_GROUPS.find(x => x[0] === g);
@@ -487,7 +504,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    const tbl = J.registry(g) || {};
    const allItems = J.order(g).filter(key => tbl[key] && !tbl[key].special);
    if (cutPick.tag && !allItems.some(key => cutPickMatchTag(tbl[key], cutPick.tag))) cutPick.tag = null;
-@@ -822,12 +981,12 @@ function fillCutPick(scrollActive) {
+@@ -837,12 +997,12 @@ function fillCutPick(scrollActive) {
    const cnt = $('cutPickCount');
    if (cnt) cnt.textContent = (q || cutPick.tag) ? `${items.length}/${allItems.length}` : `${allItems.length}`;
    grid.innerHTML = '';
@@ -503,7 +520,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      grid.appendChild(none);
    }
    const [W, H] = J.designSize(S.project.aspect || '16:9');
-@@ -841,8 +1000,7 @@ function fillCutPick(scrollActive) {
+@@ -856,8 +1016,7 @@ function fillCutPick(scrollActive) {
      b.title = key;
      b.innerHTML = `<canvas width="${tw}" height="${th}" data-g="${g}" data-k="${key}"></canvas><span class="tcard-name"><span>${escapeHtml(def.name)}</span>${setBadges(def)}</span>`;
      b.addEventListener('click', () => {
@@ -513,7 +530,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      });
      if (key === onKey) activeBtn = b;
      grid.appendChild(b);
-@@ -932,8 +1090,8 @@ function renderLines() {
+@@ -947,8 +1106,8 @@ function renderLines() {
      q('.txt').addEventListener('click', () => seek(ln.start + 0.001));
      q('.txt').addEventListener('dblclick', () => editLine(li, ln));
      q('.edit').addEventListener('click', () => editLine(li, ln));
@@ -524,7 +541,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      q('.tapfrom').addEventListener('click', () => startTap(i));
      q('.rng').addEventListener('click', e => setExportRange(i, e.shiftKey));
      if (q('.dice')) q('.dice').addEventListener('click', () => rerollLine(i));
-@@ -946,7 +1104,7 @@ function renderLines() {
+@@ -961,7 +1120,7 @@ function renderLines() {
        } else {
          if (on) S.selLines.add(i); else S.selLines.delete(i);
        }
@@ -533,7 +550,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      });
      const cutsEl = q('.cuts');
      S.plan.cuts.filter(c => c.line === i && J.LAYOUTS[c.layout] && !J.LAYOUTS[c.layout].special).forEach((c, k) => {
-@@ -958,7 +1116,7 @@ function renderLines() {
+@@ -973,7 +1132,7 @@ function renderLines() {
        sel.setAttribute('aria-label', `${i + 1}行目 カット${k + 1}のレイアウト`);
        sel.style.borderColor = `hsla(${layoutHue(c.layout)},70%,58%,0.7)`;
        sel.addEventListener('pointerdown', () => seek(c.start + Math.min(c.dur * 0.5, c.inDur + 0.05)));
@@ -542,7 +559,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
        sel.dataset.k = String(k);
        // カットの開始時刻 (詳細モード): the first cut starts with the line; the others can be typed (empty = automatic)
        if (k > 0) {
-@@ -988,6 +1146,7 @@ function renderLines() {
+@@ -1003,6 +1162,7 @@ function renderLines() {
      });
      ol.appendChild(li); S.lineEls.push(li);
    });
@@ -550,48 +567,73 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    $('linesInfo').textContent = `${S.plan.lines.length}行 / ${S.plan.cuts.length}カット`;
    syncRangeUI();
  }
-@@ -1021,15 +1180,19 @@ function editLine(li, ln) {
+@@ -1036,11 +1196,11 @@ function editLine(li, ln) {
  /* ---------------- 歌詞・タイミングの取り消し（Ctrl+Z） ---------------- */
  // separate from the ◀ ▶ history of looks: lyric edits, dragged / typed / tapped line times
  const ED = { undo: [], redo: [] };
--const edSnap = () => JSON.stringify({ lyrics: S.project.lyrics, lineTimes: S.project.timing.lineTimes || {} });
-+const edSnap = () => JSON.stringify({ lyrics: S.project.lyrics, lineTimes: S.project.timing.lineTimes || {}, lineEnds: S.project.timing.lineEnds || {}, lastDur: S.project.timing.lastDur || 0 });
+-// (the cut times of each line and the last line's length belong to the timing, so they go back with it)
++// Timing snapshots include both ends and per-cut boundaries.
+ const cutTimesOf = ov => Object.fromEntries(Object.entries(ov || {}).filter(([, o]) => o && o.cutTime).map(([k, o]) => [k, o.cutTime]));
+-const edSnap = () => JSON.stringify({ lyrics: S.project.lyrics, lineTimes: S.project.timing.lineTimes || {}, lastDur: S.project.timing.lastDur || 0, cutTimes: cutTimesOf(S.project.overrides) });
++const edSnap = () => JSON.stringify({ lyrics: S.project.lyrics, lineTimes: S.project.timing.lineTimes || {}, lineEnds: S.project.timing.lineEnds || {}, lastDur: S.project.timing.lastDur || 0, cutTimes: cutTimesOf(S.project.overrides) });
+ const edSnapAll = () => { const o = JSON.parse(edSnap()); o.ov = S.project.overrides || {}; o.range = S.project.exportRange || null; return JSON.stringify(o); };
+-const edSame = (a, b) => { const x = JSON.parse(a), y = JSON.parse(b), f = o => JSON.stringify([o.lyrics, o.lineTimes, o.lastDur || 0, o.cutTimes || {}]);
++const edSame = (a, b) => { const x = JSON.parse(a), y = JSON.parse(b), f = o => JSON.stringify([o.lyrics, o.lineTimes || {}, o.lineEnds || {}, o.lastDur || 0, o.cutTimes || {}]);
+   return f(x) === f(y) && (!('ov' in x) || JSON.stringify([x.ov, x.range]) === JSON.stringify([S.project.overrides || {}, S.project.exportRange || null])); };
  function pushEdit() { const s = edSnap(); if (ED.undo[ED.undo.length - 1] !== s) ED.undo.push(s); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = []; updateEditBtns(); }
  function edGo(d) {
-   const from = d < 0 ? ED.undo : ED.redo, to = d < 0 ? ED.redo : ED.undo;
-   if (!from.length) return;
+@@ -1049,9 +1209,13 @@ function edGo(d) {
+   if (!from.length) { updateEditBtns(); return; }
    const o = JSON.parse(from.pop()), cur = JSON.parse(edSnap());
    if ('ov' in o) { cur.ov = S.project.overrides; cur.range = S.project.exportRange || null; }   // clearLyrics() also cleared these
++  if ('selected' in o) { cur.selected = [...S.selLines]; cur.anchor = S.lastSelLine; S.selLines = new Set(o.selected); S.lastSelLine = o.anchor ?? -1; }
 +  if ('selected' in o) {
 +    cur.selected = [...S.selLines]; cur.anchor = S.lastSelLine;
 +    S.selLines = new Set(o.selected); S.lastSelLine = o.anchor;
 +  }
    to.push(JSON.stringify(cur));
 -  S.project.lyrics = o.lyrics; S.project.timing.lineTimes = o.lineTimes; $('lyrics').value = o.lyrics;
-+  S.project.lyrics = o.lyrics; S.project.timing.lineTimes = o.lineTimes; S.project.timing.lineEnds = o.lineEnds; S.project.timing.lastDur = o.lastDur; $('lyrics').value = o.lyrics;
+-  if (o.lastDur != null) S.project.timing.lastDur = o.lastDur;
++  S.project.lyrics = o.lyrics; S.project.timing.lineTimes = o.lineTimes || {}; S.project.timing.lineEnds = o.lineEnds || {}; S.project.timing.lastDur = o.lastDur || 0; $('lyrics').value = o.lyrics;
    if ('ov' in o) { S.project.overrides = o.ov || {}; S.project.exportRange = o.range || null; }
-   replan(); flushSave(); updateEditBtns();
-   toast(d < 0 ? '元に戻しました' : 'やり直しました');
-@@ -1041,7 +1204,8 @@ function loadLrc(text, sub) {
-   const snap = JSON.parse(edSnap()); snap.ov = P.overrides || {}; snap.range = P.exportRange || null;
-   ED.undo.push(JSON.stringify(snap)); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = [];
-   pause();
--  P.lyrics = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').trim(); P.timing.lineTimes = {}; P.overrides = {}; P.exportRange = null;
-+  S.selLines.clear(); S.lastSelLine = -1;
-+  P.lyrics = String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').trim(); P.timing.lineTimes = {}; P.timing.lineEnds = {}; P.timing.lastDur = 0; P.overrides = {}; P.exportRange = null;
+   else if (o.cutTimes) for (const k of new Set([...Object.keys(S.project.overrides), ...Object.keys(o.cutTimes)])) setOv(k, { cutTime: o.cutTimes[k] });
+   lyricBase = null;
+@@ -1064,7 +1228,7 @@ function edGo(d) {
+ let lyricBase = null;
+ const moveKeys = (o, map) => { const r = {}; for (const [k, v] of Object.entries(o || {})) { if (!/^\d+$/.test(k)) r[k] = v; else if (map[k] != null) r[map[k]] = v; } return r; };
+ function lyricsTyped(text) {
+-  const P = S.project, now = () => JSON.stringify([P.timing.lineTimes || {}, P.overrides || {}, P.exportRange || null]);
++  const P = S.project, now = () => JSON.stringify([P.timing.lineTimes || {}, P.timing.lineEnds || {}, P.timing.lastDur || 0, P.overrides || {}, P.exportRange || null]);
+   if (!lyricBase || lyricBase.set !== now()) {
+     const s = edSnapAll();
+     if (ED.undo[ED.undo.length - 1] !== s) ED.undo.push(s); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = []; updateEditBtns();
+@@ -1073,6 +1237,7 @@ function lyricsTyped(text) {
+   const B = JSON.parse(lyricBase.snap), map = J.mapLines(B.lyrics, text);
+   P.lyrics = text;
+   P.timing.lineTimes = map ? moveKeys(B.lineTimes, map) : B.lineTimes;
++  P.timing.lineEnds = map ? moveKeys(B.lineEnds, map) : (B.lineEnds || {});
+   P.overrides = map ? moveKeys(B.ov, map) : B.ov;
+   let R = B.range;
+   if (map && R) { const idx = []; for (let i = R.from; i <= R.to && i < map.length; i++) if (map[i] != null) idx.push(map[i]); R = idx.length ? { from: Math.min(...idx), to: Math.max(...idx) } : null; }
+@@ -1088,7 +1253,7 @@ function loadLrc(text, sub) {
+   const P = S.project;
+   ED.undo.push(edSnapAll()); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = [];
+   pause(); lyricBase = null; S.selLines.clear(); S.lastSelLine = -1;
+-  P.lyrics = J.applyLrcOffset(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).trim(); P.timing.lastDur = 0; P.timing.lineTimes = {}; P.overrides = {}; P.exportRange = null;
++  P.lyrics = J.applyLrcOffset(String(text).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')).trim(); P.timing.lastDur = 0; P.timing.lineTimes = {}; P.timing.lineEnds = {}; P.overrides = {}; P.exportRange = null;
    $('lyrics').value = P.lyrics;
    replan(); flushSave(); updateEditBtns(); seek(0);
    const n = J.parseLyrics(P.lyrics).lines.filter(l => l.lrc != null).length;
-@@ -1061,7 +1225,7 @@ function clearLyrics() {
-   const snap = JSON.parse(edSnap()); snap.ov = P.overrides || {}; snap.range = P.exportRange || null;
-   ED.undo.push(JSON.stringify(snap)); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = [];
-   pause();
--  P.lyrics = ''; P.timing.lineTimes = {}; P.overrides = {}; P.exportRange = null; $('lyrics').value = '';
-+  P.lyrics = ''; P.timing.lineTimes = {}; P.timing.lineEnds = {}; P.timing.lastDur = 0; P.overrides = {}; P.exportRange = null; $('lyrics').value = '';
+@@ -1107,7 +1272,7 @@ function clearLyrics() {
+   if (!P.lyrics.trim() && !Object.keys(P.timing.lineTimes || {}).length) { $('lyrics').focus(); return; }
+   ED.undo.push(edSnapAll()); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = [];
+   pause(); lyricBase = null; S.selLines.clear(); S.lastSelLine = -1;
+-  P.lyrics = ''; P.timing.lastDur = 0; P.timing.lineTimes = {}; P.overrides = {}; P.exportRange = null; $('lyrics').value = '';
++  P.lyrics = ''; P.timing.lastDur = 0; P.timing.lineTimes = {}; P.timing.lineEnds = {}; P.overrides = {}; P.exportRange = null; $('lyrics').value = '';
    replan(); flushSave(); updateEditBtns(); seek(0);
    toast('歌詞を消しました（「元に戻す」か Ctrl+Z で戻せます）');
  }
-@@ -1167,6 +1331,7 @@ function rerollOneLineNoCommit(i) {
+@@ -1213,6 +1378,7 @@ function rerollOneLineNoCommit(i) {
    return true;
  }
  function rerollLine(i) {
@@ -599,7 +641,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    const ln = S.plan.lines[i]; if (!ln || S.exporting || S.tap) return;
    remember();
    rerollOneLineNoCommit(i);
-@@ -1187,9 +1352,10 @@ function setLineLockState(i, wantLock) {
+@@ -1233,9 +1399,10 @@ function setLineLockState(i, wantLock) {
  }
  function toggleLineLock(i) {
    const ln = S.plan.lines[i]; if (!ln || S.exporting || S.tap) return;
@@ -612,7 +654,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    replan(); commit();
  }
  function rerollTitle() {
-@@ -1229,6 +1395,102 @@ function sectionLinesOf(refIdx) {
+@@ -1275,6 +1442,102 @@ function sectionLinesOf(refIdx) {
    for (let j = s; j <= e; j++) out.push(j);
    return out;
  }
@@ -715,7 +757,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
  function targetLinesForScope(scope, fallbackLine) {
    const n = S.plan.lines.length;
    if (scope === 'line') return fallbackLine >= 0 && fallbackLine < n ? [fallbackLine] : [];
-@@ -1275,13 +1537,23 @@ function setOv(i, patch) {
+@@ -1321,13 +1584,23 @@ function setOv(i, patch) {
    for (const k of Object.keys(cur)) if (cur[k] === undefined || cur[k] === false || cur[k] === '') delete cur[k];
    if (Object.keys(cur).length) S.project.overrides[i] = cur; else delete S.project.overrides[i];
  }
@@ -741,7 +783,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    if (!key) delete slot[group];
    else slot[group] = key;
    if (Object.keys(slot).length) cutTech[k] = slot;
-@@ -1502,6 +1774,7 @@ function lockBtn(k, anchor) {                     // lock button for effects tha
+@@ -1548,6 +1821,7 @@ function lockBtn(k, anchor) {                     // lock button for effects tha
  function restartPreview() { seek(0); if (!S.playing && S.mode !== 'pro') play(); }
  const themeName = th => { const o = document.querySelector(`.themeSel option[value="${th}"]`); return o ? o.textContent : th; };
  function omakase() {
@@ -749,7 +791,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    if (S.exporting || S.tap) return;
    remember();
    const keepE = lockedEnabled(), keepP = lockedParams();
-@@ -1515,6 +1788,7 @@ function omakase() {
+@@ -1561,6 +1835,7 @@ function omakase() {
  }
  // change just one aspect of the current look
  function rerollPart(part) {
@@ -757,7 +799,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    if (S.exporting || S.tap) return;
    remember();
    const P = S.project;
-@@ -1583,6 +1857,7 @@ function setMode(m) {
+@@ -1629,6 +1904,7 @@ function setMode(m) {
    if (mobile) mobileInit();
      if (easy) { showNow(); syncOut(); codecNoteSoon(); }
      if (easy) closeCutPick();
@@ -765,7 +807,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      if (S.plan && S.lineEls && S.lineEls.length) { lastCutIdx = -2; updateCutInfo(); }
    sizeViewport(); drawTimeline(); loadThumbFonts();
  }
-@@ -1744,7 +2019,11 @@ function renderTech() {
+@@ -1790,7 +2066,11 @@ function renderTech() {
        l.title = k + (tbl[k].tags && tbl[k].tags.length ? '（' + tbl[k].tags.map(t => (J.MOODS[t] ? J.MOODS[t].name : t)).join('・') + '）' : '');
        if (!J.randomOk(S.project, g, k)) { l.classList.add('set-off'); l.title += tbl[k].extra && S.project.extra !== true ? '（追加分がオフのため、自動では選ばれません）' : tbl[k].set && !J.setOn(S.project, tbl[k].set) ? '（このセットがオフのため、自動では選ばれません）' : '（和風の演出がオフのため、自動では選ばれません）'; }
        l.innerHTML = `<canvas width="${tw}" height="${th}" data-g="${g}" data-k="${k}"></canvas><span class="tcard-name"><input type="checkbox" ${en[k] !== false ? 'checked' : ''}> <span>${escapeHtml(tbl[k].name)}</span>${setBadges(tbl[k])}</span>`;
@@ -778,7 +820,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
        l.querySelector('input').addEventListener('change', e => { en[k] = e.target.checked; S.project.mood = null; d.querySelector('.tg-cnt').textContent = `${items.filter(x => en[x] !== false).length}/${items.length}`; replanSoon(60); });
        list.appendChild(l);
      });
-@@ -1761,7 +2040,8 @@ function renderTech() {
+@@ -1807,7 +2087,8 @@ function renderTech() {
      box.appendChild(d);
      if (d.open) { build(); queueThumbs(list); }
    });
@@ -788,16 +830,16 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
  }
  
  /* ---------------- output tab ---------------- */
-@@ -2001,7 +2281,7 @@ function bind() {
+@@ -2048,7 +2329,7 @@ function bind() {
    $('offset').addEventListener('change', e => { S.project.timing.offset = Math.max(0, parseFloat(e.target.value) || 0); replan(); });
    $('lineScale').addEventListener('change', e => { S.project.timing.lineScale = J.clamp(parseFloat(e.target.value) || 1, 0.3, 4); replan(); });
    $('snap').addEventListener('change', e => { S.project.timing.snap = e.target.checked; replan(); });
--  $('btnResetTimes').addEventListener('click', () => { S.project.timing.lineTimes = {}; S.project.timing.lastDur = 0; replan(); });
+-  $('btnResetTimes').addEventListener('click', () => { pushEdit(); S.project.timing.lineTimes = {}; S.project.timing.lastDur = 0; replan(); });
 +  $('btnResetTimes').addEventListener('click', () => { pushEdit(); S.project.timing.lineTimes = {}; S.project.timing.lineEnds = {}; S.project.timing.lastDur = 0; replan(); });
-   $('audioFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadAudioFile(f); });
+   $('audioFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadAudioFile(f); e.target.value = ''; });
    $('btnTap').addEventListener('click', () => (S.tap ? stopTap() : startTap()));
    $('tapBtn').addEventListener('click', tapNow);
-@@ -2020,60 +2300,112 @@ function bind() {
+@@ -2067,62 +2348,112 @@ function bind() {
    if (cutPickFilter) cutPickFilter.addEventListener('input', () => fillCutPick());
    if (cutPickAuto) cutPickAuto.addEventListener('click', () => {
      if (!cutPick.g) return;
@@ -816,7 +858,8 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    sc.addEventListener('input', () => { S.scrubbing = true; seek(sc.value / 10000 * S.plan.duration); });
    sc.addEventListener('change', () => { S.scrubbing = false; });
    const tl = $('timeline');
--  let drag = false, raf = 0;
+-  let drag = false, raf = 0, dragNow = null;
+-  const flushDrag = () => { const f = dragNow; dragNow = null; if (f) f(); };        // at most once per frame; the last one also on release
 +  bindSelection(tl);
 +  let drag = false, raf = 0, pending = null, moved = false;
 +  let click = null;
@@ -882,8 +925,8 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      replan();
    });
    tl.addEventListener('pointermove', e => {
--    if (TL.drag >= 0) { const ev = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey }; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => tlDragTo(TL.drag, ev)); return; }
--    if (TL.dragCut) { const ev = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey }, hc = TL.dragCut; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => tlCutDragTo(hc, ev)); return; }
+-    if (TL.drag >= 0) { const ev = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey }, i = TL.drag; dragNow = () => tlDragTo(i, ev); cancelAnimationFrame(raf); raf = requestAnimationFrame(flushDrag); return; }
+-    if (TL.dragCut) { const ev = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey }, hc = TL.dragCut; dragNow = () => tlCutDragTo(hc, ev); cancelAnimationFrame(raf); raf = requestAnimationFrame(flushDrag); return; }
 +    if (click) {
 +      if (Math.hypot(e.clientX - click.x, e.clientY - click.y) < 3) return;
 +      click = null;
@@ -912,6 +955,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      }
    });
 -  const endDrag = () => {
+-    cancelAnimationFrame(raf); flushDrag();
 +  const endDrag = e => {
 +    const hit = click;
 +    click = null;
@@ -930,7 +974,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    });
    tl.addEventListener('wheel', e => {
      e.preventDefault();
-@@ -2091,7 +2423,7 @@ function bind() {
+@@ -2140,7 +2471,7 @@ function bind() {
      const all = S.selLines.size === S.plan.lines.length;
      S.selLines.clear();
      if (!all) S.plan.lines.forEach((_, i) => S.selLines.add(i));
@@ -939,7 +983,7 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
    });
    if ($('batchCuts')) $('batchCuts').addEventListener('change', e => {
      const raw = e.target.value; e.target.value = '';
-@@ -2106,6 +2438,7 @@ function bind() {
+@@ -2155,6 +2486,7 @@ function bind() {
      toast(`${targets.length} 行に適用しました`);
    });
    if ($('batchReroll')) $('batchReroll').addEventListener('click', () => {
@@ -947,17 +991,13 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
      if (S.exporting || S.tap) return;
      const scope = ($('batchScope') && $('batchScope').value) || 'sel';
      const targets = targetLinesForScope(scope).filter(i => !((S.project.overrides || {})[i] || {}).lock);
-@@ -2279,16 +2612,25 @@ function bind() {
+@@ -2329,18 +2661,20 @@ function bind() {
      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !typing && !S.tap) { e.preventDefault(); edGo(e.shiftKey ? 1 : -1); return; }
      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY' && !typing && !S.tap) { e.preventDefault(); edGo(1); return; }
      if (typing || $('termsDlg').open || $('resetDlg').open) return;
-+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyA' &&
-+        !e.target.isContentEditable && !e.defaultPrevented && !document.querySelector('dialog[open]')) {
-+      e.preventDefault();
-+      if (!e.repeat) $('tlAll').click();
-+      return;
-+    }
-+    if (e.code === 'Escape' && S.selLines.size) { $('tlClear').click(); return; }
+-    if (/^Arrow/.test(e.code) && e.target.type === 'range') return;                  // the arrows belong to the slider
++    if (/^Arrow/.test(e.code) && e.target.type === 'range') return;
+     if (e.repeat && !/^Arrow/.test(e.code)) { if (e.code === 'Space') e.preventDefault(); return; }
      if (e.code === 'Space') { e.preventDefault(); S.playing ? pause() : play(); }
      else if (e.code === 'ArrowRight') seek(S.t + (e.shiftKey ? 1 : 1 / S.plan.fps));
      else if (e.code === 'ArrowLeft') seek(S.t - (e.shiftKey ? 1 : 1 / S.plan.fps));
@@ -973,11 +1013,11 @@ index e91b087aa5c04dff612e62f827501969130e2c5b..f40575e36b70e241e3091ff7cc60c522
        const c = J.cutAt(S.plan, S.t);
        if (c && c.layout === 'title') { e.preventDefault(); toggleTitleLock(); }
        else { const i = lineAtPlayhead(); if (i >= 0) { e.preventDefault(); toggleLineLock(i); } }
-@@ -2319,6 +2661,7 @@ async function openProjectFile(f) {
-     const np = mergeProject(JSON.parse(await f.text()));
+@@ -2373,6 +2707,7 @@ async function openProjectFile(f) {
+     const np = mergeProject(raw);
      if (S.tap) stopTap();
      pause();
 +    S.selLines.clear(); S.lastSelLine = -1;
      S.project = np;
      // another project: undo and 前の案 / 次の案 belonged to the old one
-     ED.undo = []; ED.redo = []; H.list = []; H.i = -1;
+     ED.undo = []; ED.redo = []; H.list = []; H.i = -1; lyricBase = null; S.selLines.clear(); S.lastSelLine = -1;

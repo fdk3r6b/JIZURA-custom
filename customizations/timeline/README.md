@@ -1,6 +1,6 @@
 # JIZURA 時間軸客製還原包
 
-版本 1，2026-12-14。官方基準為 [JIZURA v0.14.0](https://github.com/852wa/JIZURA/commit/46a33b7efda08eab72c14e458394f6350959a798)。此包涵蓋當日的瀏覽器版客製，未包含輸出效能實驗、個人歌詞、音訊、瀏覽器儲存資料或 CodeGraph 資料庫。
+版本 2。官方基準為 [JIZURA v0.14.2 主分支](https://github.com/852wa/JIZURA/commit/4e308abecd8d0fa0b85d0664218aea473aaed690)。此包涵蓋時間軸來源修改。擴充功能另見瀏覽器擴充包。個人歌詞、音訊、瀏覽器儲存資料與 CodeGraph 資料庫不包含在內。
 
 ## 核心更新
 
