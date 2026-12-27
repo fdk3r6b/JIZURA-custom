@@ -699,6 +699,8 @@ button.small.primary { padding: 4px 12px; }
 
 /* No additional styles required. */
 
+#timeline.timeline-edge-hover { cursor: ew-resize !important; }
+
 #trackMarquee { position:fixed; pointer-events:none; z-index:205; box-sizing:border-box; border:1px solid var(--cyan); background:rgba(74,211,223,.19); border-radius:2px; }
 
 </style>
@@ -59938,7 +59940,8 @@ function drawTimeline() {
     if (x1 < 0 || x0 > w) continue;
     const hue = layoutHue(cut.layout);
     x.fillStyle = `hsla(${hue},70%,58%,0.28)`; x.fillRect(x0, top, Math.max(1, x1 - x0 - 1), bot - top);
-    x.fillStyle = `hsla(${hue},80%,62%,0.95)`; x.fillRect(x0, top, Math.max(1, 2 * dpr), bot - top);
+    x.fillStyle = `hsla(${hue},80%,62%,0.95)`; if (!S.plan.lines[cut.line] || cut.start <= S.plan.lines[cut.line].start + 1e-5 || J.LAYOUTS[cut.layout]?.special)
+      x.fillRect(x0, top, Math.max(1, 2 * dpr), bot - top);
     if (x1 - x0 > 34 * dpr) {
       x.fillStyle = 'rgba(236,231,225,0.85)'; x.font = `${10 * dpr}px ${getComputedStyle(document.body).getPropertyValue('--mono') || 'monospace'}`;
       x.save(); x.beginPath(); x.rect(x0, top, x1 - x0 - 3, bot - top); x.clip();
@@ -59952,7 +59955,10 @@ function drawTimeline() {
       x.fillStyle='rgba(245,165,12,.25)';
       x.fillRect(left,top,width,bot-top);
       x.strokeStyle='#f5a50c'; x.lineWidth=2*dpr;
-      x.strokeRect(left+dpr,top+dpr,Math.max(1,width-2*dpr),bot-top-2*dpr);
+      x.save();
+                if (cut.start > S.plan.lines[cut.line].start + 1e-5 || cut.end < S.plan.lines[cut.line].visEnd - 1e-5) x.setLineDash([5*dpr,3*dpr]);
+                x.strokeRect(left+dpr,top+dpr,Math.max(1,width-2*dpr),bot-top-2*dpr);
+                x.restore();
     }
   } else for (const i of S.selLines) {
     const l = S.plan.lines[i]; if (!l) continue;
@@ -59961,45 +59967,23 @@ function drawTimeline() {
     x.strokeStyle = '#f5a50c'; x.lineWidth = 2 * dpr;
     x.strokeRect(left + dpr, top + dpr, Math.max(1, width - 2*dpr), bot - top - 2*dpr);
   }
-  // intra-line cut boundary handles (k >= 1): draggable inside the cut band without moving the line's start/end
-  const OV = S.project.overrides || {};
+  // Subsegments use dashed outlines inside the track.
   for (const ln of S.plan.lines) {
     if (ln.interlude) continue;
-    const lc = lyricLineCuts(ln.index), ct = (OV[ln.index] && OV[ln.index].cutTime) || {};
-    for (let k = 1; k < lc.length; k++) {
-      const cx = X(lc[k].start);
-      if (cx < -10 * dpr || cx > w + 10 * dpr) continue;
-      const act = (TL.dragCut && TL.dragCut.line === ln.index && TL.dragCut.k === k) || (TL.hoverCut && TL.hoverCut.line === ln.index && TL.hoverCut.k === k);
-      const man = ct[k] != null;
-      if (act || man) {
-        x.fillStyle = act ? '#f5a50c' : '#6fb7c8';
-        x.fillRect(cx - dpr, top, 2.5 * dpr, bot - top);
-      }
-      const my = (top + bot) * 0.5, r2 = (act ? 4.2 : 3) * dpr;
-      x.fillStyle = act ? '#f5a50c' : man ? '#6fb7c8' : 'rgba(236,231,225,0.65)';
-      x.beginPath(); x.moveTo(cx, my - r2); x.lineTo(cx + r2, my); x.lineTo(cx, my + r2); x.lineTo(cx - r2, my); x.closePath(); x.fill();
-    }
+    const cuts=lyricLineCuts(ln.index);
+    if (cuts.length < 2) continue;
+    x.save(); x.setLineDash([5*dpr,3*dpr]); x.lineWidth=1.25*dpr;
+    cuts.forEach((cut,k)=>{
+      const left=X(cut.start), width=X(cut.end)-left;
+      if (left+width<0 || left>w || width<2*dpr) return;
+      const active=TL.dragCut?.line===ln.index && (TL.dragCut.k===k || TL.dragCut.k===k+1);
+      const selected=S.selLines.has(ln.index) && (!S.selLines.cutKeys || S.selLines.cutKeys.has(ln.index+'.'+k));
+      x.strokeStyle=active || selected ? '#f5a50c' : 'rgba(211,219,230,.72)';
+      x.strokeRect(left+dpr,top+dpr,Math.max(1,width-2*dpr),Math.max(1,bot-top-2*dpr));
+    });
+    x.restore();
   }
   x.font = `${10 * dpr}px monospace`;
-  const LT = S.project.timing.lineTimes || {};
-  for (const ln of S.plan.lines) {
-    const lx = X(ln.start);
-    if (lx < -20 * dpr || lx > w + 2) continue;
-    const on = (!TL.endDrag && ln.index === TL.drag) || ln.index === TL.hover, man = LT[ln.index] != null;
-    x.fillStyle = on ? '#f5a50c' : man ? '#6fb7c8' : '#5d5a63'; x.fillRect(lx - (on ? dpr : 0), 0, on ? 2 * dpr : 1, top);
-    // handle
-    x.beginPath(); x.moveTo(lx - 5 * dpr, 0); x.lineTo(lx + 5 * dpr, 0); x.lineTo(lx, 7 * dpr); x.closePath(); x.fill();
-    x.fillStyle = on ? '#f5a50c' : '#8e8a94'; x.fillText(String(ln.index + 1).padStart(2, '0') + (ln.interlude ? ' 间奏' : ''), lx + 4 * dpr, 17 * dpr);
-  }
-  // Bottom handles stay separate from the next start, even at the same time.
-  for (const ln of S.plan.lines) {
-    if (ln.interlude) continue;
-    const ex = X(ln.visEnd), on = ln.index === TL.endHover || ln.index === TL.endDrag?.index;
-    const manual = ln.index === S.plan.lines.length - 1 ? S.project.timing.lastDur > 0 : S.project.timing.lineEnds?.[ln.index] != null;
-    x.fillStyle = on ? '#f5a50c' : manual ? '#70e1cc' : '#b4a3db';
-    x.fillRect(ex - dpr, bot - 6 * dpr, 2 * dpr, 6 * dpr);
-    x.beginPath(); x.moveTo(ex, bot - dpr); x.lineTo(ex - 6 * dpr, h - dpr); x.lineTo(ex + 6 * dpr, h - dpr); x.fill();
-  }
   if (TL.z > 1) {                                          // where the view sits in the whole song
     x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, h - 2 * dpr, w, 2 * dpr);
     x.fillStyle = '#f5a50c'; x.fillRect(off / D * w, h - 2 * dpr, Math.max(4, vd / D * w), 2 * dpr);
@@ -64938,11 +64922,8 @@ function boot() {
     ctx.restore(); return result;
   };
   function handle(e) {
-    const end=tlEndAt(e), start=tlHandleAt(e);
-    if (end>=0) return {kind:'line',left:end,right:end+1<S.plan.lines.length?end+1:null,edge:'end'};
-    if (start>=0) return {kind:'line',left:start?start-1:null,right:start,edge:'start'};
     const r=track.getBoundingClientRect(), y=e.clientY-r.top, {vd,off}=tlView();
-    if (y<r.height*.28 || y>r.height-6) return null;
+    if (y<r.height*.3 || y>r.height-8) return null;
     let best=null, distance=7.5;
     for (let i=0;i<S.plan.lines.length;i++) {
       const ln=S.plan.lines[i], prev=S.plan.lines[i-1];
@@ -65012,6 +64993,10 @@ function boot() {
     }
     track.style.cursor='ew-resize'; drawTimeline();
   },true);
+  track.addEventListener('pointermove',e=>{
+    if (!drag && enabled()) track.classList.toggle('timeline-edge-hover',!!handle(e));
+  },true);
+  track.addEventListener('pointerleave',()=>track.classList.remove('timeline-edge-hover'));
   function update(d,e) {
     const {h,plan,P}=d;
     let t=d.anchor+(e.x-d.x)/Math.max(1,d.rect.width)*d.view.vd;
@@ -65361,6 +65346,17 @@ function boot() {
 })();
 
 /* Timeline list scrolling is injected inside selectClip by hooks.json. */
+
+(() => {
+  // Edges are hit-tested inside the visible blocks by timeline-connected.
+  tlHandleAt = () => -1;
+  tlEndAt = () => -1;
+  const cutHandleAt = tlCutHandleAt;
+  tlCutHandleAt = e => {
+    const r=$('timeline').getBoundingClientRect(), y=e.clientY-r.top;
+    return y < r.height*.3 || y > r.height-8 ? null : cutHandleAt(e);
+  };
+})();
 
 (() => {
   const track = $('timeline');

@@ -1,0 +1,19 @@
+[
+  {
+    "replace": "x.fillRect(x0, top, Math.max(1, 2 * dpr), bot - top);",
+    "code": "if (!S.plan.lines[cut.line] || cut.start <= S.plan.lines[cut.line].start + 1e-5 || J.LAYOUTS[cut.layout]?.special)\n      x.fillRect(x0, top, Math.max(1, 2 * dpr), bot - top);"
+  },
+  {
+    "replace": "  // intra-line cut boundary handles (k >= 1): draggable inside the cut band without moving the line's start/end\n  const OV = S.project.overrides || {};\n  for (const ln of S.plan.lines) {\n    if (ln.interlude) continue;\n    const lc = lyricLineCuts(ln.index), ct = (OV[ln.index] && OV[ln.index].cutTime) || {};\n    for (let k = 1; k < lc.length; k++) {\n      const cx = X(lc[k].start);\n      if (cx < -10 * dpr || cx > w + 10 * dpr) continue;\n      const act = (TL.dragCut && TL.dragCut.line === ln.index && TL.dragCut.k === k) || (TL.hoverCut && TL.hoverCut.line === ln.index && TL.hoverCut.k === k);\n      const man = ct[k] != null;\n      if (act || man) {\n        x.fillStyle = act ? '#f5a50c' : '#6fb7c8';\n        x.fillRect(cx - dpr, top, 2.5 * dpr, bot - top);\n      }\n      const my = (top + bot) * 0.5, r2 = (act ? 4.2 : 3) * dpr;\n      x.fillStyle = act ? '#f5a50c' : man ? '#6fb7c8' : 'rgba(236,231,225,0.65)';\n      x.beginPath(); x.moveTo(cx, my - r2); x.lineTo(cx + r2, my); x.lineTo(cx, my + r2); x.lineTo(cx - r2, my); x.closePath(); x.fill();\n    }\n  }\n",
+    "code": "  // Subsegments use dashed outlines inside the track.\n  for (const ln of S.plan.lines) {\n    if (ln.interlude) continue;\n    const cuts=lyricLineCuts(ln.index);\n    if (cuts.length < 2) continue;\n    x.save(); x.setLineDash([5*dpr,3*dpr]); x.lineWidth=1.25*dpr;\n    cuts.forEach((cut,k)=>{\n      const left=X(cut.start), width=X(cut.end)-left;\n      if (left+width<0 || left>w || width<2*dpr) return;\n      const active=TL.dragCut?.line===ln.index && (TL.dragCut.k===k || TL.dragCut.k===k+1);\n      const selected=S.selLines.has(ln.index) && (!S.selLines.cutKeys || S.selLines.cutKeys.has(ln.index+'.'+k));\n      x.strokeStyle=active || selected ? '#f5a50c' : 'rgba(211,219,230,.72)';\n      x.strokeRect(left+dpr,top+dpr,Math.max(1,width-2*dpr),Math.max(1,bot-top-2*dpr));\n    });\n    x.restore();\n  }\n"
+  },
+  {
+    "replace": "  const LT = S.project.timing.lineTimes || {};",
+    "until": "  if (TL.z > 1) {                                          // where the view sits in the whole song",
+    "code": ""
+  },
+  {
+    "replace": "x.strokeRect(left+dpr,top+dpr,Math.max(1,width-2*dpr),bot-top-2*dpr);",
+    "code": "x.save();\n                if (cut.start > S.plan.lines[cut.line].start + 1e-5 || cut.end < S.plan.lines[cut.line].visEnd - 1e-5) x.setLineDash([5*dpr,3*dpr]);\n                x.strokeRect(left+dpr,top+dpr,Math.max(1,width-2*dpr),bot-top-2*dpr);\n                x.restore();"
+  }
+]

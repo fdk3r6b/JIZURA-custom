@@ -60,11 +60,8 @@
     ctx.restore(); return result;
   };
   function handle(e) {
-    const end=tlEndAt(e), start=tlHandleAt(e);
-    if (end>=0) return {kind:'line',left:end,right:end+1<S.plan.lines.length?end+1:null,edge:'end'};
-    if (start>=0) return {kind:'line',left:start?start-1:null,right:start,edge:'start'};
     const r=track.getBoundingClientRect(), y=e.clientY-r.top, {vd,off}=tlView();
-    if (y<r.height*.28 || y>r.height-6) return null;
+    if (y<r.height*.3 || y>r.height-8) return null;
     let best=null, distance=7.5;
     for (let i=0;i<S.plan.lines.length;i++) {
       const ln=S.plan.lines[i], prev=S.plan.lines[i-1];
@@ -134,6 +131,10 @@
     }
     track.style.cursor='ew-resize'; drawTimeline();
   },true);
+  track.addEventListener('pointermove',e=>{
+    if (!drag && enabled()) track.classList.toggle('timeline-edge-hover',!!handle(e));
+  },true);
+  track.addEventListener('pointerleave',()=>track.classList.remove('timeline-edge-hover'));
   function update(d,e) {
     const {h,plan,P}=d;
     let t=d.anchor+(e.x-d.x)/Math.max(1,d.rect.width)*d.view.vd;

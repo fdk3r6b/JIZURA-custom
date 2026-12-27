@@ -37,6 +37,13 @@ with tempfile.TemporaryDirectory() as temp:
             anchor = item.get('before') or item['replace']
             if html.count(anchor) != 1:
                 raise SystemExit(f'Incompatible extension hook in {page}: {anchor}')
+            if 'until' in item:
+                end = item['until']
+                start_at = html.index(anchor)
+                if html.count(end) != 1 or html.index(end) <= start_at:
+                    raise SystemExit(f'Incompatible extension range in {page}: {end}')
+                html = html[:start_at] + item['code'] + html[html.index(end):]
+                continue
             html = html.replace(anchor, item['code'] + ('\n' + anchor if 'before' in item else ''))
         html = html.replace(hook, hook + '\n' + js).replace('</style>', css + '\n</style>')
         page.write_text(html, encoding='utf8')
