@@ -48,14 +48,21 @@
     for (const g of gaps()) {
       const a=x(g.start), b=x(g.end);
       if (b<0 || a>c.width || b-a<1) continue;
-      ctx.fillStyle='#22242c'; ctx.fillRect(a,top,b-a,bottom-top);
+      const cut=J.cutAt(g.plan,(g.start+g.end)/2);
+      const selected=!!window.__jzSelectedInterludeCuts?.().includes(cut);
+      const dpr=Math.min(2,devicePixelRatio||1);
+      ctx.fillStyle=cut?.blankInterlude?'#292d35':'#214443';
+      ctx.fillRect(a,top,b-a,bottom-top);
       ctx.save(); ctx.beginPath(); ctx.rect(a,top,b-a,bottom-top); ctx.clip();
-      ctx.strokeStyle='rgba(175,184,201,.25)'; ctx.lineWidth=1;
-      for (let q=Math.max(a-(bottom-top),-bottom);q<b;q+=9) {
-        ctx.beginPath(); ctx.moveTo(q,bottom); ctx.lineTo(q+bottom-top,top); ctx.stroke();
+      if (b-a>38*dpr) {
+        ctx.fillStyle='#a5e2d9'; ctx.font=(11*dpr)+'px sans-serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        const label=({'zh-Hant':'間奏','zh-Hans':'间奏',ja:'間奏',ko:'간주',vi:'Gian tấu','id-ID':'Interlude'})[document.documentElement.lang] || 'Interlude';
+        ctx.fillText(label,(Math.max(0,a)+Math.min(c.width,b))/2,(top+bottom)/2);
       }
       ctx.restore();
-      ctx.strokeStyle='#697383'; ctx.strokeRect(a+.5,top+.5,Math.max(0,b-a-1),bottom-top-1);
+      ctx.strokeStyle=selected?'#f5a50c':'#4dada5'; ctx.lineWidth=(selected?2:1)*dpr;
+      ctx.strokeRect(a+.5,top+.5,Math.max(0,b-a-1),bottom-top-1);
     }
     ctx.restore(); return result;
   };

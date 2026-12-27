@@ -17,16 +17,49 @@
     copy[document.documentElement.lang] || copy.en;
   const picker = $('cutPick');
   const pickerWasProOnly = picker.classList.contains('pro-only');
+  const blankLabel = ({
+    'zh-Hant':'空白（無樣式）', 'zh-Hans':'空白（无样式）', ja:'空白（効果なし）',
+    ko:'빈 화면 (효과 없음)', 'id-ID':'Kosong (tanpa gaya)', vi:'Trống (không hiệu ứng)'
+  })[document.documentElement.lang] || 'Blank (no style)';
 
   function interludeCut(line) {
     return S.plan.cuts.find(c => c.layout === 'interlude' && c.line === line) || null;
   }
   function targets(fallback) {
     const lines = selected.size ? [...selected] : [fallback == null ? focusedLine : fallback];
-    return [...new Set(lines)].filter(i => i >= 0 && interludeCut(i));
+    return [...new Set(lines)].filter(i => interludeCut(i));
+  }
+  function styleLocation(line, plan = S.plan) {
+    const gap = plan?.cuts.find(c => c.line === line && c.gapInfo)?.gapInfo;
+    return gap ? {owner:gap.line, key:gap.key} : {owner:line};
+  }
+  function readStyle(overrides, line, plan) {
+    const {owner, key} = styleLocation(line, plan);
+    const ov = overrides[owner] || {};
+    return (key == null ? ov.interludeStyle : ov.gapStyles?.[key]) || {};
   }
   function styleFor(line) {
-    return (S.project.overrides?.[line]?.interludeStyle) || {};
+    return readStyle(S.project.overrides || {}, line, S.plan);
+  }
+  function locked(line) {
+    return !!S.project.overrides?.[styleLocation(line).owner]?.lock;
+  }
+  function saveStyle(line, style) {
+    const {owner, key} = styleLocation(line);
+    const all = S.project.overrides || (S.project.overrides = {});
+    const ov = {...all[owner]};
+    if (key == null) {
+      if (Object.keys(style).length) ov.interludeStyle = style;
+      else delete ov.interludeStyle;
+    } else {
+      const gaps = {...ov.gapStyles};
+      if (Object.keys(style).length) gaps[key] = style;
+      else delete gaps[key];
+      if (Object.keys(gaps).length) ov.gapStyles = gaps;
+      else delete ov.gapStyles;
+    }
+    if (Object.keys(ov).length) all[owner] = ov;
+    else delete all[owner];
   }
   function makeDecorParams(seed, key) {
     const rng = J.rng(J.h(seed, 483));
@@ -65,6 +98,9 @@
         '" aria-pressed="' + String(cutPick.g === g && cutPick.k === INTERLUDE_K) + '"><b>' + escapeHtml(label) +
         '</b>' + escapeHtml(value) + '</button>');
     }
+    const blank = targets(cut.line).map(i => !!styleFor(i).blank);
+    const blankOn = blank.length > 0 && blank.every(Boolean);
+    bits.push('<button type="button" class="chip interlude-blank" aria-pressed="' + blankOn + '">' + escapeHtml(blankLabel) + '</button>');
     bits.push('<button type="button" class="ghost small cut-roll accent" data-roll="omakase">' + randomLabel + '</button>');
     el.innerHTML = bits.join('');
     el.querySelectorAll('[data-interlude-group]').forEach(button => {
@@ -73,6 +109,18 @@
     el.querySelectorAll('button.cut-roll').forEach(button => {
       button.addEventListener('click', () => rerollCurrentCut(button.dataset.roll));
     });
+    el.querySelector('.interlude-blank').onclick = () => {
+      const eligible = targets(cut.line).filter(i => !locked(i));
+      if (S.tap || S.exporting || !eligible.length) return;
+      remember();
+      for (const i of eligible) {
+        const style = {...styleFor(i)};
+        if (blankOn) delete style.blank;
+        else style.blank = true;
+        saveStyle(i, style);
+      }
+      replan(); commit(); flushSave();
+    };
     el.dataset.interludeTargets = String(count);
   }
   function openPicker(g, cut) {
@@ -93,35 +141,79 @@
   }
   function randomizeInterludes() {
     if (S.tap || S.exporting) return;
-    const eligible = targets(focusedLine).filter(i => !S.project.overrides?.[i]?.lock);
+    const eligible = targets(focusedLine).filter(i => !locked(i));
     if (!eligible.length) return toast(lockedLabel);
     remember();
     if (!S.project.overrides) S.project.overrides = {};
     for (const i of eligible) {
       const cut = interludeCut(i);
-      const ov = Object.assign({}, S.project.overrides[i] || {});
-      const style = Object.assign({}, ov.interludeStyle || {});
+      const style = {...styleFor(i)};
+      delete style.blank;
       for (const g of CUT_GROUPS) {
         const key = pickEnabledTech(g, { allowNone: g === 'decor' || g === 'fx', avoid: cutGroupVal(cut, g) });
         if (key) style[g] = key;
         else delete style[g];
       }
-      ov.interludeStyle = Object.keys(style).length ? style : undefined;
-      for (const field of Object.keys(ov)) if (ov[field] === undefined) delete ov[field];
-      if (Object.keys(ov).length) S.project.overrides[i] = ov;
-      else delete S.project.overrides[i];
+      saveStyle(i, style);
     }
     replan();
     commit();
     flushSave();
     toast(appliedLabel + ' ' + eligible.length + ' ' + interludePlural);
   }
+  // Materialize only gaps explicitly created on the timeline. Their negative
+  // IDs keep them separate from lyric lines and from the other gaps on a line.
+  function addTimelineGaps(plan, project) {
+    const additions = [], overrides = project.overrides || {};
+    function add(line, k, start, end) {
+      if (!(end > start + 0.00001)) return;
+      const key = k ? 'cut:' + k : 'line';
+      const id = -1000000 - (line + k) * (line + k + 1) / 2 - k;
+      const seed = J.h(project.seed, line + 1, k, 1405);
+      const rng = J.rng(seed);
+      const enabled = project.enabled?.decor || {};
+      const choices = Object.keys(J.DECOR).filter(d => !J.DECOR[d].special && enabled[d] !== false &&
+        (!J.randomOk || J.randomOk(project, 'decor', d)));
+      const decor = choices.length ? [makeDecorParams(seed, rng.pick(choices))] : [];
+      const prev = plan.cuts.find(c => c.line === line && c.start < start && c.end >= start - 0.00001);
+      additions.push({
+        line:id, gapInfo:{line,key}, start, end, dur:end-start, seed,
+        text:project.title || '', lineText:'', layout:'interlude', params:J.LAYOUTS.interlude.plan(rng),
+        enter:'blur', exit:'blur', hold:'still', inDur:Math.min(0.3,(end-start)/3),
+        outDur:Math.min(0.3,(end-start)/3), stagger:0.04, decor, words:[], note:null,
+        bg:'none', bgP:{}, cam:'push', camP:{}, treat:'none', treatP:{},
+        scheme:prev?.scheme || 0, emph:false
+      });
+    }
+    for (let i = 0; i + 1 < plan.lines.length; i++) {
+      if (Number.isFinite(project.timing?.lineEnds?.[i]))
+        add(i, 0, plan.lines[i].visEnd, plan.lines[i+1].start);
+    }
+    for (let i = 0; i < plan.lines.length; i++) {
+      const gaps = overrides[i]?.cutGap;
+      if (!gaps) continue;
+      const cuts = plan.cuts.filter(c => c.line === i && J.LAYOUTS[c.layout] && !J.LAYOUTS[c.layout].special);
+      for (let k = 1; k < cuts.length; k++)
+        if (+gaps[k] > 0) add(i, k, cuts[k-1].end, cuts[k].start);
+    }
+    plan.cuts.push(...additions);
+    plan.cuts.sort((a,b) => a.start-b.start);
+    plan.cuts.forEach((c,i) => { c.index = i; });
+    return plan;
+  }
+
   function applyStylesToPlan(plan, project) {
     const overrides = project.overrides || {};
     for (const cut of plan.cuts) {
       if (cut.layout !== 'interlude') continue;
-      const style = overrides[cut.line]?.interludeStyle;
-      if (!style) continue;
+      const style = readStyle(overrides, cut.line, plan);
+      if (style.blank) {
+        cut.blankInterlude = true;
+        cut.bg = 'none'; cut.decor = []; cut.cam = 'push'; cut.camP = {};
+        if (plan.evOwner) plan.events = plan.events.filter(event => plan.evOwner.get(event) !== cut);
+        continue;
+      }
+      if (!Object.keys(style).length) continue;
       if (style.bg != null) {
         cut.bg = style.bg || 'none';
         cut.bgP = cut.bg !== 'none' && J.BG[cut.bg]?.plan
@@ -155,7 +247,7 @@
   }
   const planCore = J.plan;
   J.plan = function(project, audio) {
-    return applyStylesToPlan(planCore(project, audio), project);
+    return applyStylesToPlan(addTimelineGaps(planCore(project, audio), project), project);
   };
 
   const cutTechCore = cutTechSlot;
@@ -185,19 +277,16 @@
   applyTechnique = function(line, k, g, key) {
     if (k !== INTERLUDE_K) return applyCore(line, k, g, key);
     if (S.tap || S.exporting) return;
-    const eligible = targets(line).filter(i => !S.project.overrides?.[i]?.lock);
+    const eligible = targets(line).filter(i => !locked(i));
     if (!eligible.length) return toast(lockedLabel);
     remember();
     if (!S.project.overrides) S.project.overrides = {};
     for (const i of eligible) {
-      const ov = Object.assign({}, S.project.overrides[i] || {});
-      const style = Object.assign({}, ov.interludeStyle || {});
+      const style = {...styleFor(i)};
+      delete style.blank;
       if (!key) delete style[g];
       else style[g] = key;
-      ov.interludeStyle = Object.keys(style).length ? style : undefined;
-      for (const field of Object.keys(ov)) if (ov[field] === undefined) delete ov[field];
-      if (Object.keys(ov).length) S.project.overrides[i] = ov;
-      else delete S.project.overrides[i];
+      saveStyle(i, style);
     }
     replan();
     commit();
@@ -265,7 +354,7 @@
   };
   window.__jzInterludeBoxSelect = (lo,hi,additive,original) => {
     window.__jzRestoreInterludeSelection(additive ? original : null);
-    for (const cut of S.plan.cuts) if (cut.layout==='interlude' && cut.line>=0 && cut.start<hi && cut.end>lo) {
+    for (const cut of S.plan.cuts) if (cut.layout==='interlude' && cut.start<hi && cut.end>lo) {
       selected.add(cut.line); focusedLine=cut.line;
       if (anchor==null) anchor=cut.line;
     }
@@ -291,6 +380,31 @@
     }
     ctx.restore();
   };
+  // A blank interlude is a flat frame. This also skips camera, beat, HUD and
+  // post effects for this interval, including transparent layer exports.
+  const renderer = J.Renderer.prototype;
+  const frameCore = renderer.frame;
+  renderer.frame = function(ctx, plan, time, opt = {}) {
+    const step = J.stepDur(plan.fx, plan.fps);
+    const t = Math.floor(time / step + 1e-6) * step;
+    const cut = J.cutAt(plan, t);
+    if (!cut?.blankInterlude) return frameCore.call(this, ctx, plan, time, opt);
+    const schemes = plan.style.schemes;
+    const sc = schemes[cut.scheme % schemes.length] || schemes[0];
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.filter = 'none';
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    if (!opt.transparent) {
+      ctx.fillStyle = J.KEY_BG[plan.keyBg] || sc.bg;
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    }
+    ctx.restore();
+    if (!opt.noPost && plan.fadeOut?.video > 0) this.fadeFinish(ctx, plan, time, plan.keyBg, opt);
+  };
+
   drawTimeline();
   replan();
 })();
