@@ -14,10 +14,14 @@
   menu.innerHTML = '<small></small><button role="menuitem"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3H16V5"/></svg></button><button role="menuitem"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1"/><path d="M8 5H4V22H20V5H16M8 12H16M8 16H14"/></svg></button>';
   const [copyBtn,pasteBtn] = menu.querySelectorAll('button');
   const count = document.createElement('span');
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button'; deleteBtn.setAttribute('role','menuitem');
+  deleteBtn.textContent = window.__jzDeleteLyricLabel || '';
+  menu.appendChild(deleteBtn);
   copyBtn.append(copy); pasteBtn.append(paste,count);
   document.body.appendChild(menu);
   let clipboard = null;
-  function close() { menu.hidden = true; copyBtn.onclick = pasteBtn.onclick = null; }
+  function close() { menu.hidden = true; copyBtn.onclick = pasteBtn.onclick = deleteBtn.onclick = null; }
 
   function snapshot(c) {
     const props = {};
@@ -50,6 +54,12 @@
       (k == null ? plan.lines[line].text : cuts[k].text);
     count.textContent = !targets.length ? locked : multi ? targets.length + '/' + lines.length : '';
     pasteBtn.disabled = !clipboard || !targets.length;
+    deleteBtn.hidden = !window.__jzDeleteLyrics;
+    deleteBtn.disabled = !targets.length || S.tap || !!S.exporting;
+    deleteBtn.onclick = () => {
+      close();
+      if (S.plan === plan) window.__jzDeleteLyrics?.(line,k);
+    };
     copyBtn.onclick = () => {
       if (S.plan === plan) { clipboard = source.map(snapshot); toast(copied); }
       close();
@@ -88,9 +98,14 @@
     if (menu.hidden) return;
     e.stopPropagation();
     if (e.key === 'Escape' || e.key === 'Tab') close();
+    if (e.key === 'Delete' && !deleteBtn.disabled && !deleteBtn.hidden) {
+      e.preventDefault(); deleteBtn.click(); return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      (document.activeElement === copyBtn && !pasteBtn.disabled ? pasteBtn : copyBtn).focus();
+      const available = [copyBtn,pasteBtn,deleteBtn].filter(b=>!b.disabled && !b.hidden);
+      const i = available.indexOf(document.activeElement);
+      available[(i + (e.key === 'ArrowDown' ? 1 : -1) + available.length) % available.length].focus();
     }
   },true);
 })();
