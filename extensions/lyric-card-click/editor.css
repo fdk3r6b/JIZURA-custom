@@ -1,0 +1,3 @@
+#lineList .ln { cursor: pointer; }
+#lineList .ln input, #lineList .ln textarea { cursor: text; }
+#lineList .ln input[type="checkbox"] { cursor: pointer; }

@@ -1,4 +1,4 @@
-# JIZURA 瀏覽器擴充 R3.46
+# JIZURA 瀏覽器擴充 R3.47
 
 適用於官方 v0.14.0 搭配時間軸客製 r1。若是新的官方來源，先依 customizations/timeline/README.md 重套時間軸，再將此包的 build_custom.py 和 extensions 置於專案根目錄，執行下列指令。需要 Python、Node.js、Python Playwright 和 Chrome。建置在暫存副本檢查接點，更新各語言 HTML。只執行 build.py 將移除擴充效果。
 
@@ -84,6 +84,8 @@ Ctrl／⌘+A 會依目前頁籤全選字幕分鏡或畫面軌片段。文字與�
 桌面時間軸下方固定保留速率列 36px 和參數區 100px。兩排參數依類別排位，操作按鈕在第三排。長名稱可停留查看全文，窄視窗可在控制區內捲動。
 
 ## 時間軸清單定位
+
+左側歌詞卡片的行號、空白處與卡片邊緣也可點擊定位到該行。標題卡片沿用標題選取行為。時間欄位、按鈕及選單保留各自的操作。此功能由 `lyric-card-click` 擴充提供。
 
 點擊時間軸上的歌詞片段後，左側歌詞清單會捲到該行；Ctrl 跳選與 Shift 連選也會定位到這次點擊的行。目標已在可視範圍時不移動畫面。桌面版捲動左側欄，窄版捲動頁面。這項行為由 `timeline-list-scroll/hooks.json` 接入 `selectClip`，不修改核心原始碼。
 
