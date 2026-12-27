@@ -51,6 +51,7 @@
     focusedLine = cut.line;
     if (cutPick.g && cutPick.k === INTERLUDE_K) {
       cutPick.line = cut.line;
+      window.__jzResumePicker?.();
       fillCutPick();
     }
     const el = $('cutInfo');

@@ -63782,14 +63782,58 @@ function boot() {
     grid.inert = false;
     notice.hidden = true;
   };
+  // Keep the selected thumbnail in the grid viewport when the edited cut changes.
+  // Rebuilding the cards should preserve manual scrolling on the same cut.
+  const fillCore = fillCutPick;
+  let lastClip = '', lastTarget = '', scrollFrame = 0;
+  function cancelScroll() {
+    if (scrollFrame) cancelAnimationFrame(scrollFrame);
+    scrollFrame = 0;
+  }
+  fillCutPick = function(scrollActive, ...args) {
+    const top = grid.scrollTop, left = grid.scrollLeft;
+    const clip = [cutPick.g, cutPick.line, cutPick.k].join(':');
+    const switched = clip !== lastClip;
+    const result = fillCore(false, ...args);
+    if (panel.hidden || grid.inert || !cutPick.g) return result;
+    let active = grid.querySelector('.tcard.is-on');
+    const filter = $('cutPickFilter');
+    if (!active && (switched || scrollActive) && !mixedGroup(cutPick.g) &&
+        (filter?.value || cutPick.tag)) {
+      if (filter) filter.value = '';
+      cutPick.tag = null;
+      fillCore(false, ...args);
+      active = grid.querySelector('.tcard.is-on');
+    }
+    grid.scrollTop = top; grid.scrollLeft = left;
+    const target = active ? clip + ':' + (active.querySelector('canvas')?.dataset.k || 'none') : '';
+    const locate = !!target && (scrollActive || target !== lastTarget);
+    lastClip = clip; lastTarget = target;
+    if (!target) cancelScroll();
+    if (locate) {
+      cancelScroll();
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        if (panel.hidden || grid.inert || lastTarget !== target) return;
+        const card = grid.querySelector('.tcard.is-on');
+        if (!card) return;
+        const r = card.getBoundingClientRect(), view = grid.getBoundingClientRect();
+        grid.scrollTop += r.top - view.top - (grid.clientHeight - r.height) / 2;
+      });
+    }
+    return result;
+  };
+  grid.addEventListener('wheel', cancelScroll, {passive:true});
+  grid.addEventListener('pointerdown', cancelScroll);
   const followCore = followCutPick;
   followCutPick = function(cut, k) {
     if (cutPick.g && (!cut || k < 0)) {
       window.__jzSuspendPicker();
       return;
     }
-    const result = followCore(cut, k);
+    // Resume before the core rebuilds the grid so it can locate the active card.
     window.__jzResumePicker();
+    const result = followCore(cut, k);
     return result;
   };
   document.addEventListener('keydown', e => {
@@ -63854,6 +63898,7 @@ function boot() {
     focusedLine = cut.line;
     if (cutPick.g && cutPick.k === INTERLUDE_K) {
       cutPick.line = cut.line;
+      window.__jzResumePicker?.();
       fillCutPick();
     }
     const el = $('cutInfo');
