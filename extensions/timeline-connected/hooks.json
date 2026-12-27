@@ -1,0 +1,22 @@
+[
+  {
+    "replace": "    const s = tm.starts[li], e = tm.ends[li];",
+    "code": "    const s = tm.starts[li], interEnd = project.timing?.lineEnds?.[li];\n    const e = ln.interlude && li + 1 < tm.starts.length && Number.isFinite(interEnd)\n      ? Math.min(tm.starts[li+1], Math.max(s + 0.35, interEnd)) : tm.ends[li];"
+  },
+  {
+    "replace": "    const visEnd = last && timing.lastDur > 0 ? e\n      : !last && tm.starts[li + 1] >= s + 0.35 && Number.isFinite(requested) ? Math.min(tm.starts[li + 1], Math.max(s + 0.35, requested))\n      : Math.min(e, s + Math.max(3.6, n * 0.5 + 1.2));",
+    "code": "    const visEnd = last && timing.lastDur > 0 ? e\n      : !last && tm.starts[li + 1] >= s + 0.35\n        ? Math.min(tm.starts[li + 1], Math.max(s + 0.35, Number.isFinite(requested) ? requested : tm.starts[li + 1]))\n        : Math.min(e, s + Math.max(3.6, n * 0.5 + 1.2));"
+  },
+  {
+    "replace": "'cutQuiet', 'cutTime'].includes(k2)",
+    "code": "'cutQuiet', 'cutTime', 'cutGap'].includes(k2)"
+  },
+  {
+    "replace": "        const cs = bounds[k], ce = bounds[k + 1], dur = ce - cs;",
+    "code": "        const cs = bounds[k], boundary = bounds[k+1];\n        const gap = k + 1 < units.length ? Math.max(0, +(ov.cutGap?.[k+1] || 0)) : 0;\n        const ce = Math.max(cs + Math.min(0.22, Math.max(0, boundary-cs)), boundary-gap), dur = ce-cs;"
+  },
+  {
+    "replace": "      if (nextStart != null && nextStart - visEnd > 1.3 && !parsed.lines[li + 1].interlude) {",
+    "code": "      if (nextStart != null && nextStart - visEnd > 1.3 && !parsed.lines[li + 1].interlude && !Number.isFinite(timing.lineEnds?.[li])) {"
+  }
+]

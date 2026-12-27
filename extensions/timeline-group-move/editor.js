@@ -24,9 +24,9 @@
     const t = tlTime(e);
     return lyricItems().find(({cut}) => cut.start <= t && t < cut.end);
   };
-  // A gap may be rendered as an automatic interlude. Explicit interludes
-  // are separate lyric rows and must remain intact.
   function gapAt(t) {
+    if (window.__jzTimelineGaps)
+      return window.__jzTimelineGaps().find(g=>t>=g.start && t<g.end) || null;
     const lines = S.plan.lines;
     for (let i = 0; i + 1 < lines.length; i++) {
       const a = lines[i], b = lines[i+1];
@@ -50,7 +50,11 @@
     remember();
     P.overrides = {...P.overrides};
     pinLine(P.overrides,g.line,g.plan);
-    P.timing = {...P.timing, lineEnds:{...P.timing.lineEnds, [g.line]:g.end}};
+    if (g.kind === 'cut') {
+      const ov = P.overrides[g.line] || {}, cutGap = {...ov.cutGap};
+      delete cutGap[g.k];
+      P.overrides[g.line] = {...ov,cutGap};
+    } else P.timing = {...P.timing, lineEnds:{...P.timing.lineEnds, [g.line]:g.end}};
     gap = gapClick = null; menu.hidden = true;
     replan(); commit(); flushSave(); toast(labels[1]);
   }
@@ -153,9 +157,12 @@
       if (first.a) T.lineTimes[i] = start+d.lead;
       if (i === d.plan.lines.length-1) T.lastDur = end-start;
       else T.lineEnds[i] = end;
-      const ov = overrides[i] || {}, cutTime = {...ov.cutTime};
-      for (let k=1;k<ps.length;k++) cutTime[k] = ps[k].start+ps[k].a*delta-start;
-      overrides[i] = {...ov,cutTime};
+      const ov = overrides[i] || {}, cutTime = {...ov.cutTime}, cutGap = {...ov.cutGap};
+      for (let k=1;k<ps.length;k++) {
+        cutTime[k] = ps[k].start+ps[k].a*delta-start;
+        cutGap[k] = Math.max(0,ps[k].start+ps[k].a*delta-ps[k-1].end-ps[k-1].b*delta);
+      }
+      overrides[i] = {...ov,cutTime,cutGap};
     }
     d.P.timing = T; d.P.overrides = overrides;
     replan();
@@ -205,6 +212,7 @@
   track.addEventListener('pointerup', e => {
     const c=gapClick; gapClick=null;
     if (c && c.id === e.pointerId && Math.hypot(e.clientX-c.x,e.clientY-c.y)<4 && c.g.plan===S.plan) {
+      if (S.selLines.size) $('tlClear').click();
       gap=c.g; drawTimeline();
     }
   });

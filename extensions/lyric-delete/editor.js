@@ -129,7 +129,7 @@
         lineEnds[j] = end;
         if (f) {
           const copy = {...(ov || {})};
-          for (const key of ['cuts','cutTime','cutTech','cutLayouts','cutQuiet','keptCuts','lockedCuts','lockedSeed','keptInter']) delete copy[key];
+          for (const key of ['cuts','cutTime','cutGap','cutTech','cutLayouts','cutQuiet','keptCuts','lockedCuts','lockedSeed','keptInter']) delete copy[key];
           for (const key of ['cutTech','cutLayouts','cutQuiet']) if (ov?.[key]?.[f.k] != null) copy[key] = {0:ov[key][f.k]};
           copy.single = true;
           copy.keptCuts = [{...f.snap,utext:ln.text,recap:false}];
