@@ -643,6 +643,7 @@ button.small.primary { padding: 4px 12px; }
 }
 #app:not(.is-mobile) .tl-bar > * { flex-shrink:0; white-space:nowrap; }
 #app:not(.is-mobile) .tl-bar .tl-hint { flex:1 1 auto; min-width:0; text-overflow:ellipsis; overflow:hidden; }
+#cameraWorkspace #timeline { margin-bottom:12px; }
 #app:not(.is-mobile) .rate-slot {
   flex:0 0 auto; min-height:36px; min-width:0; display:flex; align-items:center; justify-content:flex-end;
 }
@@ -678,9 +679,11 @@ button.small.primary { padding: 4px 12px; }
   min-width:0; flex-wrap:wrap;
 }
 #cutInfo .cut-actions .mono { flex:0 0 82px; text-align:center; }
-#cutInfo .cut-copy { flex:0 1 auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }
+#cutInfo .cut-copy { order:-1; flex:0 1 auto; min-width:0; flex-wrap:wrap; justify-content:flex-start; margin:0 auto 0 0; }
 #cutInfo .cut-copy select { min-width:0; max-width:110px; text-overflow:ellipsis; }
 #cutInfo .cut-actions .cut-roll { margin:0; }
+#cutInfo .cut-actions .rate-slot { flex:0 1 auto; min-height:0; min-width:0; margin-left:auto; }
+#cutInfo .rate-slot:has(#motionBar[hidden]) { display:none !important; }
 #app.is-mobile #motionBar { width:100%; }
 
 #styleMenu { position:fixed; z-index:500; box-sizing:border-box; width:min(232px,calc(100vw - 16px)); max-height:calc(100vh - 16px); overflow:auto; padding:5px; background:var(--panel); color:var(--text); border:1px solid var(--line2); border-radius:9px; box-shadow:0 8px 28px #0009; }
@@ -64859,8 +64862,9 @@ function boot() {
 
 (() => {
   const info = $('cutInfo'), rate = $('motionBar');
+  let slot;
   if (rate) {
-    const slot = document.createElement('div');
+    slot = document.createElement('div');
     slot.className = 'rate-slot';
     info.after(slot);
     slot.appendChild(rate);
@@ -64893,10 +64897,20 @@ function boot() {
       item.title = label.textContent + ' · ' + value.textContent;
       item.replaceChildren(label,value);
     }
+    if (slot) {
+      if ($('app').classList.contains('is-mobile')) {
+        if (slot.previousElementSibling !== info) info.after(slot);
+      } else if (slot.parentElement !== actions) actions.appendChild(slot);
+    }
     if (actions.childElementCount && actions.parentElement !== info) info.appendChild(actions);
     observer.observe(info,{childList:true});
   }
   arrange();
+  let mobile = $('app').classList.contains('is-mobile');
+  new MutationObserver(() => {
+    const next = $('app').classList.contains('is-mobile');
+    if (next !== mobile) { mobile = next; arrange(); }
+  }).observe($('app'), {attributes:true, attributeFilter:['class']});
 })();
 
 (() => {

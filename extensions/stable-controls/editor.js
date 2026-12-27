@@ -1,7 +1,8 @@
 (() => {
   const info = $('cutInfo'), rate = $('motionBar');
+  let slot;
   if (rate) {
-    const slot = document.createElement('div');
+    slot = document.createElement('div');
     slot.className = 'rate-slot';
     info.after(slot);
     slot.appendChild(rate);
@@ -34,8 +35,18 @@
       item.title = label.textContent + ' · ' + value.textContent;
       item.replaceChildren(label,value);
     }
+    if (slot) {
+      if ($('app').classList.contains('is-mobile')) {
+        if (slot.previousElementSibling !== info) info.after(slot);
+      } else if (slot.parentElement !== actions) actions.appendChild(slot);
+    }
     if (actions.childElementCount && actions.parentElement !== info) info.appendChild(actions);
     observer.observe(info,{childList:true});
   }
   arrange();
+  let mobile = $('app').classList.contains('is-mobile');
+  new MutationObserver(() => {
+    const next = $('app').classList.contains('is-mobile');
+    if (next !== mobile) { mobile = next; arrange(); }
+  }).observe($('app'), {attributes:true, attributeFilter:['class']});
 })();
