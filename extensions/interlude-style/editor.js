@@ -161,47 +161,6 @@
     flushSave();
     toast(appliedLabel + ' ' + eligible.length + ' ' + interludePlural);
   }
-  // Materialize only gaps explicitly created on the timeline. Their negative
-  // IDs keep them separate from lyric lines and from the other gaps on a line.
-  function addTimelineGaps(plan, project) {
-    const additions = [], overrides = project.overrides || {};
-    function add(line, k, start, end) {
-      if (!(end > start + 0.00001)) return;
-      const key = k ? 'cut:' + k : 'line';
-      const id = -1000000 - (line + k) * (line + k + 1) / 2 - k;
-      const seed = J.h(project.seed, line + 1, k, 1405);
-      const rng = J.rng(seed);
-      const enabled = project.enabled?.decor || {};
-      const choices = Object.keys(J.DECOR).filter(d => !J.DECOR[d].special && enabled[d] !== false &&
-        (!J.randomOk || J.randomOk(project, 'decor', d)));
-      const decor = choices.length ? [makeDecorParams(seed, rng.pick(choices))] : [];
-      const prev = plan.cuts.find(c => c.line === line && c.start < start && c.end >= start - 0.00001);
-      additions.push({
-        line:id, gapInfo:{line,key}, start, end, dur:end-start, seed,
-        text:project.title || '', lineText:'', layout:'interlude', params:J.LAYOUTS.interlude.plan(rng),
-        enter:'blur', exit:'blur', hold:'still', inDur:Math.min(0.3,(end-start)/3),
-        outDur:Math.min(0.3,(end-start)/3), stagger:0.04, decor, words:[], note:null,
-        bg:'none', bgP:{}, cam:'push', camP:{}, treat:'none', treatP:{},
-        scheme:prev?.scheme || 0, emph:false
-      });
-    }
-    for (let i = 0; i + 1 < plan.lines.length; i++) {
-      if (Number.isFinite(project.timing?.lineEnds?.[i]))
-        add(i, 0, plan.lines[i].visEnd, plan.lines[i+1].start);
-    }
-    for (let i = 0; i < plan.lines.length; i++) {
-      const gaps = overrides[i]?.cutGap;
-      if (!gaps) continue;
-      const cuts = plan.cuts.filter(c => c.line === i && J.LAYOUTS[c.layout] && !J.LAYOUTS[c.layout].special);
-      for (let k = 1; k < cuts.length; k++)
-        if (+gaps[k] > 0) add(i, k, cuts[k-1].end, cuts[k].start);
-    }
-    plan.cuts.push(...additions);
-    plan.cuts.sort((a,b) => a.start-b.start);
-    plan.cuts.forEach((c,i) => { c.index = i; });
-    return plan;
-  }
-
   function applyStylesToPlan(plan, project) {
     const overrides = project.overrides || {};
     for (const cut of plan.cuts) {
@@ -247,7 +206,7 @@
   }
   const planCore = J.plan;
   J.plan = function(project, audio) {
-    return applyStylesToPlan(addTimelineGaps(planCore(project, audio), project), project);
+    return applyStylesToPlan(planCore(project, audio), project);
   };
 
   const cutTechCore = cutTechSlot;

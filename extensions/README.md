@@ -1,4 +1,4 @@
-# JIZURA 瀏覽器擴充 R3.53
+# JIZURA 瀏覽器擴充 R3.54
 
 適用於官方 v0.14.2 主分支快照搭配時間軸客製。若是新的官方來源，先依 customizations/timeline/README.md 重套時間軸，再將此包的 build_custom.py 和 extensions 置於專案根目錄，執行下列指令。建置在暫存副本檢查接點，更新各語言 HTML。只執行 build.py 將移除擴充效果。
 

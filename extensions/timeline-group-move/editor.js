@@ -66,9 +66,10 @@
       const x = t => (t-off)/vd*c.width, a = x(gap.start), b = x(gap.end);
       const scale = c.width / Math.max(1,c.getBoundingClientRect().width);
       ctx.save(); ctx.fillStyle = 'rgba(245,165,12,.22)';
-      ctx.fillRect(a,c.height*.35,b-a,c.height*.65);
+      const dpr=Math.min(2,devicePixelRatio||1), top=c.height*.3, bot=c.height-8*dpr;
+      ctx.fillRect(a,top,b-a,bot-top);
       ctx.strokeStyle = '#f5a50c'; ctx.lineWidth = 2*scale;
-      ctx.strokeRect(a+scale,c.height*.35+scale,Math.max(1,b-a-2*scale),c.height*.65-2*scale);
+      ctx.strokeRect(a+scale,top+scale,Math.max(1,b-a-2*scale),Math.max(1,bot-top-2*scale));
       ctx.restore();
     }
     return result;

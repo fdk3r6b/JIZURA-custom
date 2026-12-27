@@ -714,7 +714,7 @@ button.small.primary { padding: 4px 12px; }
 
 .title-style-chip[aria-pressed="true"] { outline: 2px solid #f5a50c; }
 
-#trackMarquee { position:fixed; pointer-events:none; z-index:205; box-sizing:border-box; border:1px solid var(--cyan); background:rgba(74,211,223,.19); border-radius:2px; }
+/* The selection box is drawn in timeline canvas coordinates. */
 
 </style>
 </head>
@@ -4588,6 +4588,52 @@ J.plan = (project, audio) => {
       loadState(post);
     }
   });
+  // Match the native [interlude] planner: quiet layout, weighted background and
+  // decorations, and owned screen accents. Gaps retain their own edit identity.
+  {
+    const addGapInterlude = (line, k, start, end) => {
+      if (!(end > start + 0.00001)) return;
+      const key = k ? 'cut:' + k : 'line';
+      const id = -1000000 - (line+k)*(line+k+1)/2 - k;
+      const ov = (project.overrides || {})[line] || {};
+      const seed = J.h(project.seed, line+1, ov.seed|0, k, 1405);
+      const rng = J.rng(seed), dur = end-start;
+      const bg = pickBg(rng, st, en, fx, bgHistory);
+      const decor = pickDecor(rng, st, en, Object.assign({}, fx, {decor:Math.max(0.6, fx.decor)}), 'interlude', history);
+      const bgP = J.BG[bg]?.plan ? J.BG[bg].plan(rng, st) : {};
+      const showTitle = dur >= 6 && !!(title || artist);
+      const cut = makeCut({line:id, gapInfo:{line,key}, start, end, layout:'interlude',
+        text:'', lineText:'', enter:'blur', exit:'blur', hold:'still', inDur:0.4, outDur:0.4,
+        params:{variant:'quiet', showTitle, titleText:showTitle ? [title,artist].filter(Boolean).join('  /  ') : ''},
+        decor, bg, bgP, cam:'push', camP:{}, scheme:(plan.cuts.find(c => c.line===line && c.start<start && c.end>=start-0.00001)?.scheme ?? schemeIdx), seed});
+      plan.cuts.push(cut);
+      const addOwned = (t, type, amp, duration) => {
+        const event = {t, type, amp, dur:duration};
+        plan.events.push(event); evOwner.set(event, cut);
+      };
+      if (en.fx == null || en.fx.chroma !== false) addOwned(start, 'chroma', 1+fx.chroma, 0.25);
+      const localFx = fxHistory.slice();
+      for (let t=start+1.2; t<end-0.8; t+=J.clamp(dur/4,1.6,3.2)) {
+        const pick = pickFx(rng, st, en, fx, false, localFx, 'mid');
+        if (pick) {
+          const def=J.FXE[pick];
+          addOwned(t, pick, (def.amp||1)*0.6, (def.dur||3)/24);
+          localFx.push(pick);
+        }
+      }
+    };
+    const overrides = project.overrides || {};
+    for (let i=0; i<plan.lines.length; i++) {
+      if (i+1<plan.lines.length && Number.isFinite(project.timing?.lineEnds?.[i]))
+        addGapInterlude(i, 0, plan.lines[i].visEnd, plan.lines[i+1].start);
+      const gaps = overrides[i]?.cutGap;
+      if (!gaps) continue;
+      const cuts = plan.cuts.filter(c => c.line===i && c.utext!=null);
+      for (let k=1; k<cuts.length; k++)
+        if (+gaps[k]>0) addGapInterlude(i, k, cuts[k-1].end, cuts[k].start);
+    }
+  }
+
   plan.cuts.sort((a, b) => a.start - b.start);
   plan.cuts.forEach((c, i) => {
     c.index = i;
@@ -63977,47 +64023,6 @@ function boot() {
     flushSave();
     toast(appliedLabel + ' ' + eligible.length + ' ' + interludePlural);
   }
-  // Materialize only gaps explicitly created on the timeline. Their negative
-  // IDs keep them separate from lyric lines and from the other gaps on a line.
-  function addTimelineGaps(plan, project) {
-    const additions = [], overrides = project.overrides || {};
-    function add(line, k, start, end) {
-      if (!(end > start + 0.00001)) return;
-      const key = k ? 'cut:' + k : 'line';
-      const id = -1000000 - (line + k) * (line + k + 1) / 2 - k;
-      const seed = J.h(project.seed, line + 1, k, 1405);
-      const rng = J.rng(seed);
-      const enabled = project.enabled?.decor || {};
-      const choices = Object.keys(J.DECOR).filter(d => !J.DECOR[d].special && enabled[d] !== false &&
-        (!J.randomOk || J.randomOk(project, 'decor', d)));
-      const decor = choices.length ? [makeDecorParams(seed, rng.pick(choices))] : [];
-      const prev = plan.cuts.find(c => c.line === line && c.start < start && c.end >= start - 0.00001);
-      additions.push({
-        line:id, gapInfo:{line,key}, start, end, dur:end-start, seed,
-        text:project.title || '', lineText:'', layout:'interlude', params:J.LAYOUTS.interlude.plan(rng),
-        enter:'blur', exit:'blur', hold:'still', inDur:Math.min(0.3,(end-start)/3),
-        outDur:Math.min(0.3,(end-start)/3), stagger:0.04, decor, words:[], note:null,
-        bg:'none', bgP:{}, cam:'push', camP:{}, treat:'none', treatP:{},
-        scheme:prev?.scheme || 0, emph:false
-      });
-    }
-    for (let i = 0; i + 1 < plan.lines.length; i++) {
-      if (Number.isFinite(project.timing?.lineEnds?.[i]))
-        add(i, 0, plan.lines[i].visEnd, plan.lines[i+1].start);
-    }
-    for (let i = 0; i < plan.lines.length; i++) {
-      const gaps = overrides[i]?.cutGap;
-      if (!gaps) continue;
-      const cuts = plan.cuts.filter(c => c.line === i && J.LAYOUTS[c.layout] && !J.LAYOUTS[c.layout].special);
-      for (let k = 1; k < cuts.length; k++)
-        if (+gaps[k] > 0) add(i, k, cuts[k-1].end, cuts[k].start);
-    }
-    plan.cuts.push(...additions);
-    plan.cuts.sort((a,b) => a.start-b.start);
-    plan.cuts.forEach((c,i) => { c.index = i; });
-    return plan;
-  }
-
   function applyStylesToPlan(plan, project) {
     const overrides = project.overrides || {};
     for (const cut of plan.cuts) {
@@ -64063,7 +64068,7 @@ function boot() {
   }
   const planCore = J.plan;
   J.plan = function(project, audio) {
-    return applyStylesToPlan(addTimelineGaps(planCore(project, audio), project), project);
+    return applyStylesToPlan(planCore(project, audio), project);
   };
 
   const cutTechCore = cutTechSlot;
@@ -65589,9 +65594,10 @@ function boot() {
       const x = t => (t-off)/vd*c.width, a = x(gap.start), b = x(gap.end);
       const scale = c.width / Math.max(1,c.getBoundingClientRect().width);
       ctx.save(); ctx.fillStyle = 'rgba(245,165,12,.22)';
-      ctx.fillRect(a,c.height*.35,b-a,c.height*.65);
+      const dpr=Math.min(2,devicePixelRatio||1), top=c.height*.3, bot=c.height-8*dpr;
+      ctx.fillRect(a,top,b-a,bot-top);
       ctx.strokeStyle = '#f5a50c'; ctx.lineWidth = 2*scale;
-      ctx.strokeRect(a+scale,c.height*.35+scale,Math.max(1,b-a-2*scale),c.height*.65-2*scale);
+      ctx.strokeRect(a+scale,top+scale,Math.max(1,b-a-2*scale),Math.max(1,bot-top-2*scale));
       ctx.restore();
     }
     return result;
@@ -66008,18 +66014,14 @@ function boot() {
   function paint(e) {
     const d = drag, r = track.getBoundingClientRect();
     const x = J.clamp(e.clientX, r.left, r.right);
-    const y = J.clamp(e.clientY, r.top, r.bottom);
-    const width = Math.abs(x-d.x);
-    if (!d.box && width < 4) return;
+    if (!d.box && Math.abs(x-d.x) < 4) return;
     if (!d.box) {
-      d.box = document.createElement('div');
-      d.box.id = 'trackMarquee';
-      document.body.appendChild(d.box);
+      d.box = true;
+      pause();
       track.style.cursor = 'crosshair';
     }
-    const height = Math.max(6, Math.abs(y-d.y));
-    Object.assign(d.box.style, {left:Math.min(d.x,x)+'px', top:Math.min(d.y,y)+'px',
-      width:width+'px', height:height+'px'});
+    d.endTime = tlTime(e);
+    d.endY = J.clamp((e.clientY-r.top)/Math.max(1,r.height),0,1);
     const t = tlTime(e), lo = Math.min(d.time,t), hi = Math.max(d.time,t);
     const items=lyricItems(), keys=d.additive?lyricSelectionKeys(d.original,items):new Set();
     const hits=items.filter(({cut})=>cut.start<hi && cut.end>lo);
@@ -66033,7 +66035,9 @@ function boot() {
   }
   TL.boxSelect = {
     start(click,e) {
+      const r=track.getBoundingClientRect();
       drag = {...click, id:e.pointerId, original:S.selLines, time:tlTime(e),
+        startY:J.clamp((e.clientY-r.top)/Math.max(1,r.height),0,1),
         titleOriginal:!!window.__jzTitleIsSelected?.(),interludeOriginal:window.__jzInterludeSelection?.()};
     },
     move(e) {
@@ -66046,7 +66050,6 @@ function boot() {
       const d = drag;
       if (e.type === 'pointerup' && !d.cancelled) paint(e);
       drag = null;
-      d.box?.remove();
       track.style.cursor = 'pointer';
       if (e.type !== 'pointerup' || d.cancelled) {
         S.selLines = d.original; window.__jzSetTitleSelected?.(d.titleOriginal);
@@ -66065,12 +66068,33 @@ function boot() {
   document.addEventListener('keydown', e => {
     if (drag && e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();
-      drag.cancelled = true; drag.box?.remove(); S.selLines = drag.original;
+      drag.cancelled = true; drag.box = false; S.selLines = drag.original;
       window.__jzSetTitleSelected?.(drag.titleOriginal);
       window.__jzRestoreInterludeSelection?.(drag.interludeOriginal);
       track.style.cursor = 'pointer'; drawTimeline();
     }
   }, true);
+  // Draw the marquee in the timeline's own coordinates, after other overlays.
+  // Recalculate from times on every redraw so zoom and scroll stay aligned.
+  const drawCore = drawTimeline;
+  drawTimeline = function(...args) {
+    const result = drawCore(...args);
+    if (!track.width || !track.height) return result;
+    const ctx=track.getContext('2d'), {vd,off}=tlView();
+    const X=t=>(t-off)/vd*track.width, h=track.height, dpr=Math.min(2,devicePixelRatio||1);
+    ctx.save();
+    if (drag?.box && !drag.cancelled) {
+      const a=X(drag.time), b=X(drag.endTime), y0=drag.startY*h, y1=drag.endY*h;
+      const left=Math.min(a,b), top=Math.min(y0,y1), width=Math.abs(b-a), height=Math.max(dpr,Math.abs(y1-y0));
+      ctx.fillStyle='rgba(74,211,223,.19)'; ctx.fillRect(left,top,width,height);
+      ctx.strokeStyle='#4ad3df'; ctx.lineWidth=dpr;
+      ctx.strokeRect(left+dpr/2,top+dpr/2,Math.max(0,width-dpr),Math.max(0,height-dpr));
+    }
+    // Keep the playhead above gap, selection and title overlays.
+    ctx.fillStyle='#f5a50c'; ctx.fillRect(Math.round(X(S.t))-dpr,0,2*dpr,h);
+    ctx.restore();
+    return result;
+  };
   track.addEventListener('lostpointercapture', e => TL.boxSelect.finish(e));
 })();
 
