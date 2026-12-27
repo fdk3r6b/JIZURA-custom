@@ -219,7 +219,7 @@
   window.__jzSelectInterlude = (hit, e) => {
     const time = tlTime(e), cut = J.cutAt(S.plan, time);
     if (!cut || cut.layout !== 'interlude') {
-      if (selected.size) {
+      if (selected.size && !(window.__jzTitleIsSelected?.() && (hit.additive || hit.range))) {
         selected.clear(); anchor = null; focusedLine = -1;
         updateCutInfo();
         drawTimeline();
@@ -243,8 +243,9 @@
       anchor = cut.line;
     }
     focusedLine = cut.line;
-    S.selLines.clear();
-    S.lastSelLine = -1;
+    if (!(window.__jzTitleIsSelected?.() && (hit.additive || hit.range))) {
+      S.selLines.clear(); S.lastSelLine = -1;
+    }
     seek(time);
     syncSelection();
     updateCutInfo();
@@ -253,6 +254,20 @@
   };
   window.__jzClearInterlude = () => {
     selected.clear(); anchor=null; focusedLine=-1;
+  };
+  window.__jzSelectedInterludeCuts = () => [...selected].map(interludeCut).filter(Boolean);
+  window.__jzInterludeSelection = () => ({lines:[...selected],anchor,focusedLine});
+  window.__jzRestoreInterludeSelection = state => {
+    selected.clear();
+    for (const i of state?.lines || []) if (interludeCut(i)) selected.add(i);
+    anchor=state?.anchor??null; focusedLine=state?.focusedLine??-1;
+  };
+  window.__jzInterludeBoxSelect = (lo,hi,additive,original) => {
+    window.__jzRestoreInterludeSelection(additive ? original : null);
+    for (const cut of S.plan.cuts) if (cut.layout==='interlude' && cut.line>=0 && cut.start<hi && cut.end>lo) {
+      selected.add(cut.line); focusedLine=cut.line;
+      if (anchor==null) anchor=cut.line;
+    }
   };
 
   const drawCore = drawTimeline;

@@ -23,11 +23,14 @@
     const last=t>=d.time?hits[hits.length-1]:hits[0];
     d.anchor=last?.cut.line??-1;
     S.selLines=lyricSelection(keys,last?.key);
+    window.__jzTitleBoxSelect?.(lo,hi,d.additive,d.titleOriginal);
+    window.__jzInterludeBoxSelect?.(lo,hi,d.additive,d.interludeOriginal);
     drawTimeline();
   }
   TL.boxSelect = {
     start(click,e) {
-      drag = {...click, id:e.pointerId, original:S.selLines, time:tlTime(e)};
+      drag = {...click, id:e.pointerId, original:S.selLines, time:tlTime(e),
+        titleOriginal:!!window.__jzTitleIsSelected?.(),interludeOriginal:window.__jzInterludeSelection?.()};
     },
     move(e) {
       if (!drag || e.pointerId !== drag.id) return false;
@@ -42,7 +45,9 @@
       d.box?.remove();
       track.style.cursor = 'pointer';
       if (e.type !== 'pointerup' || d.cancelled) {
-        S.selLines = d.original; drawTimeline(); return true;
+        S.selLines = d.original; window.__jzSetTitleSelected?.(d.titleOriginal);
+        window.__jzRestoreInterludeSelection?.(d.interludeOriginal);
+        syncSelection(); drawTimeline(); return true;
       }
       if (!d.box) {
         if (!d.additive && !d.range) timelineSeek(e);
@@ -57,6 +62,8 @@
     if (drag && e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation();
       drag.cancelled = true; drag.box?.remove(); S.selLines = drag.original;
+      window.__jzSetTitleSelected?.(drag.titleOriginal);
+      window.__jzRestoreInterludeSelection?.(drag.interludeOriginal);
       track.style.cursor = 'pointer'; drawTimeline();
     }
   }, true);

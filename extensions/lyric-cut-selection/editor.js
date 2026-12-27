@@ -10,6 +10,8 @@
     if (S.tap || S.exporting || !S.plan) return;
     const items = lyricItems();
     S.selLines = lyricSelection(new Set(items.map(item => item.key)), items[0]?.key);
+    window.__jzClearInterlude?.();
+    window.__jzSetTitleSelected?.(true);
     S.lastSelLine = items[0]?.cut.line ?? -1;
     syncSelection();
     drawTimeline();

@@ -1,4 +1,4 @@
-# JIZURA 瀏覽器擴充 R3.45
+# JIZURA 瀏覽器擴充 R3.46
 
 適用於官方 v0.14.0 搭配時間軸客製 r1。若是新的官方來源，先依 customizations/timeline/README.md 重套時間軸，再將此包的 build_custom.py 和 extensions 置於專案根目錄，執行下列指令。需要 Python、Node.js、Python Playwright 和 Chrome。建置在暫存副本檢查接點，更新各語言 HTML。只執行 build.py 將移除擴充效果。
 
@@ -18,6 +18,8 @@ python -X utf8 customizations/timeline/test_timeline.py
 ## 標題片段樣式
 
 點選字幕軌最前面的標題片段，或點選左側標題文字，即可在參數區調整進場、停留、退場、背景、裝飾與鏡頭。支援隨機與重設。標題鎖定時需先解鎖，樣式隨專案保存。
+
+標題可與歌詞及間奏一起跳選、連選或框選。選取標題後，輸出範圍會從標題起點延伸到最後選取的片段。只選標題時可單獨輸出標題。Ctrl／⌘+A 也會包含標題。
 
 此功能由 title-style 擴充提供，標題資料存於 overrides.title.style。
 

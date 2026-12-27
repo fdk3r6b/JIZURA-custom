@@ -9,7 +9,7 @@
     'id-ID':['Segmen judul','Acak gaya judul','Atur ulang judul','Buka kunci judul dahulu'],
     vi:['Đoạn tiêu đề','Ngẫu nhiên kiểu tiêu đề','Đặt lại tiêu đề','Hãy mở khóa tiêu đề']
   })[document.documentElement.lang] || ['Title clip','Randomize title style','Reset title style','Unlock the title first'];
-  let selected = false;
+  let selected = false, titleAnchor = false;
   const titleCut = () => S.plan?.cuts.find(c=>c.line===-1 && c.layout==='title') || null;
   const titleStyle = () => S.project.overrides?.title?.style || {};
   const isTitle = c => c && c.line===-1 && c.layout==='title';
@@ -47,20 +47,47 @@
       S.titleEl.setAttribute('aria-selected',String(selected));
     }
     if (selected) {
-      $('tlSelectionCount').textContent=labels[0];
+      const others=selectedCuts.length+(window.__jzSelectedInterludeCuts?.().length || 0);
+      $('tlSelectionCount').textContent=labels[0]+(others?' + '+others:'');
       $('tlSelectionCount').hidden=false; $('tlClear').hidden=false;
     }
   }
-  function selectTitle() {
+  window.__jzTitleIsSelected=()=>selected;
+  window.__jzSetTitleSelected=value=>{
+    selected=!!value && !!titleCut();
+    titleAnchor=selected;
+    mark();
+  };
+  window.__jzTitleBoxSelect=(lo,hi,additive,original)=>{
+    const cut=titleCut(), hit=!!cut && cut.start<hi && cut.end>lo;
+    selected=hit || (additive && original);
+    titleAnchor=selected && hit; mark();
+  };
+  function selectTitle(hit={}) {
     const cut=titleCut(); if (!cut || S.tap || S.exporting) return;
+    const additive=hit.additive ?? (hit.ctrlKey || hit.metaKey), range=hit.range ?? hit.shiftKey;
     if (cutPick.g && cutPick.k!==TITLE_K) closeCutPick();
-    window.__jzClearInterlude?.();
-    selected=true; S.selLines=new Set(); S.lastSelLine=-1;
+    if (range) {
+      const items=lyricItems(), anchor=items.findIndex(i=>i.key===S.selLines.cutAnchor);
+      let end=anchor>=0?anchor:items.findLastIndex(i=>i.cut.line===S.lastSelLine);
+      if (end<0) {
+        const inter=window.__jzSelectedInterludeCuts?.() || [];
+        if (inter.length) end=items.findLastIndex(i=>i.cut.start<Math.max(...inter.map(c=>c.start)));
+      }
+      const keys=additive?lyricSelectionKeys(S.selLines,items):new Set();
+      if (!titleAnchor && end>=0) for (let i=0;i<=end;i++) keys.add(items[i].key);
+      S.selLines=lyricSelection(keys,S.selLines.cutAnchor); selected=true;
+    } else if (additive) {
+      selected=!selected; titleAnchor=selected;
+      if (!selected && cutPick.k===TITLE_K) closeCutPick();
+    } else {
+      window.__jzClearInterlude?.();
+      selected=true; titleAnchor=true; S.selLines=new Set(); S.lastSelLine=-1;
+    }
     seek(cut.start+.001); syncSelection(); lastCutIdx=-2; updateCutInfo(); drawTimeline();
   }
   const syncCore=syncSelection;
   syncSelection=function(...args) {
-    if (S.selLines.size) selected=false;
     const result=syncCore(...args); mark(); return result;
   };
   const renderLinesCore=renderLines;
@@ -74,7 +101,7 @@
   };
   bindTitleRow();
   $('lineList').addEventListener('click',e=>{
-    if (!selected || e.target.closest('.is-title')) return;
+    if (!selected || e.target.closest('.is-title,.ln-sel') || e.ctrlKey || e.metaKey || e.shiftKey) return;
     selected=false;
     if (cutPick.k===TITLE_K) closeCutPick();
     syncSelection(); lastCutIdx=-2; updateCutInfo(); drawTimeline();
@@ -83,9 +110,28 @@
   window.__jzSelectInterlude=function(hit,e) {
     const cut=J.cutAt(S.plan,tlTime(e));
     if (isTitle(cut)) {
-      selectCore?.(hit,e); selectTitle(); return true;
+      if (!hit.additive && !hit.range) selectCore?.(hit,e);
+      selectTitle(hit); return true;
     }
-    if (selected) { selected=false; if (cutPick.k===TITLE_K) closeCutPick(); mark(); }
+    if (selected && titleAnchor && hit.range && cut && lyricCutK(cut)>=0) {
+      const items=lyricItems(), at=items.findIndex(i=>i.cut===cut);
+      if (at>=0) {
+        const keys=hit.additive?lyricSelectionKeys(S.selLines,items):new Set();
+        for (let i=0;i<=at;i++) keys.add(items[i].key);
+        S.selLines=lyricSelection(keys,items[at].key); S.lastSelLine=cut.line;
+        seek(tlTime(e)); syncSelection(); drawTimeline(); return true;
+      }
+    }
+    if (selected && titleAnchor && hit.range && cut?.layout==='interlude') {
+      const items=lyricItems(), keys=hit.additive?lyricSelectionKeys(S.selLines,items):new Set();
+      for (const item of items) if (item.cut.start<cut.start) keys.add(item.key);
+      S.selLines=lyricSelection(keys,items.findLast(i=>keys.has(i.key))?.key);
+      return selectCore ? selectCore(hit,e) : false;
+    }
+    if (selected && (!hit.additive && !hit.range || hit.range && !hit.additive)) {
+      selected=false; titleAnchor=false;
+      if (cutPick.k===TITLE_K) closeCutPick(); mark();
+    } else if (selected && !hit.range) titleAnchor=false;
     return selectCore ? selectCore(hit,e) : false;
   };
   const editCore=editCut;
@@ -166,7 +212,7 @@
     return result;
   };
   $('tlClear').addEventListener('click',()=>{
-    if (selected) { selected=false; if (cutPick.k===TITLE_K) closeCutPick(); }
+    if (selected) { selected=false; titleAnchor=false; window.__jzClearInterlude?.(); if (cutPick.k===TITLE_K) closeCutPick(); }
   },true);
   window.addEventListener('jizura-project-restored',()=>{
     selected=false; if (cutPick.k===TITLE_K) closeCutPick(); mark(); drawTimeline();
